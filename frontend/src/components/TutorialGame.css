@@ -70,8 +70,10 @@
   position: absolute; left: 0; top: 0;
   display: flex; align-items: center; gap: 8px; white-space: nowrap;
   padding: 2px calc(var(--marker-edge) + 4px) 2px var(--marker-edge);
-  background: #f28c1e; border: 4px solid #a8470a; border-radius: 16px;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, .55);
+  /* See-through, so what the marker names (a Hood, a pile, a price) stays visible behind it;
+     the text and the asterisk stay fully opaque to remain legible. */
+  background: rgba(242, 140, 30, .6); border: 4px solid rgba(168, 71, 10, .7); border-radius: 16px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .35);
   transform: translate(calc(-1 * (var(--asterisk-size) / 2 + var(--marker-edge) + 4px)), -50%);
 }
 .tutorial-marker__asterisk {
