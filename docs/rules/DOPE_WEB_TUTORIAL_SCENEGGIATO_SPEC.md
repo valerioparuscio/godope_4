@@ -1,5 +1,22 @@
 # DOPE Web — Tutorial interattivo sceneggiato
 
+> **Aggiornamento (2026-12-03): il tutorial si gioca nella modalità Easy Price**, la stessa di ogni partita
+> (non più sul tabellone «standard» vecchio). Dove questo documento dice altro, vale questo elenco; i testi
+> reali delle lezioni sono in `frontend/src/tutorial/scenarios.ts` (e `en.ts`):
+>
+> - **Prezzi (Scene 24-25):** comprare e vendere *non* cambiano i prezzi. Ogni Merce ha quattro prezzi; si
+>   muovono solo quando un Quartiere si svuota (la Merce va al prezzo più alto), un PdV si riempie (la Merce
+>   va al più basso), con il Marketing (ogni Stonk sposta di un livello) e nel crollo del mercato. La Scena 25
+>   è ora «Quando cambiano i prezzi».
+> - **Rissa (lista di controllo, punto sul bottino):** il vincitore ruba 1 carta a caso a ogni sconfitto; non
+>   sceglie più fra «2$ o 1 carta».
+> - **Poker:** chi vince incassa 2$ per ogni giocatore in partita (lanciare non dà soldi).
+> - **Carte in mano:** il limite di 5 si applica a fine **round**, non a fine turno.
+> - **Quartieri:** le lezioni si svolgono nel Quartiere 2 (Artisti, scoperto e con 3 Rane); il Quartiere 1 parte
+>   coperto.
+> - **Le sei azioni:** ogni lezione di azione mostra il simbolo dell'azione davanti al testo.
+> - Il box delle Retate usa i nomi e le parole del gioco («Retata dei Palazzi», «+ LINKS»...).
+
 > **Correzioni applicate (2026-09-26)**, confermate dal game designer dopo
 > verifica diretta contro il motore (`backend/src/dope_engine/rules/
 > turn_flow.py::start_tip_off`, `application/legal_actions.py::

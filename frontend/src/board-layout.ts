@@ -372,7 +372,8 @@ export const PLAYER_BASE_POINT: Record<string, Point> = {
 // place* (same objects and arrays, new contents) rather than threading a
 // layout prop everywhere. App.tsx calls `applyBoardLayout` at the top of its
 // render, before any child reads a position; with no game open (menu, tutorial)
-// it is the standard layout. Idempotent and cheap.
+// it is the Easy Price layout (the mode every game starts in, and the one the
+// tutorial is played in). Idempotent and cheap.
 // Whatever the light board does not redefine (money track, player-base
 // anchors, price-dial image sizes) is shared with the standard one.
 

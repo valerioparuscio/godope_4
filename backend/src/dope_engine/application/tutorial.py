@@ -67,6 +67,19 @@ def _human(state: GameState):  # noqa: ANN201 - PlayerState, avoids an unused im
     return find_player(state, PlayerId("player_0"))
 
 
+# The Hood the lessons play in: an Artisti Hood that starts revealed with 3 Dope in stock, so a
+# lesson can show Dope to buy, a pawn to move and a Cop to command right there. The two Artisti
+# Hoods swap their roles from one board to the other: hood_q1 starts revealed on the full board,
+# but covered in Easy Price (`data_packs/easy_price/board.json`), where hood_q2 is the revealed one.
+# The tutorial is played in Easy Price; the full board keeps its own entry (the unit tests).
+_HOME_HOOD_BY_RULESET = {"standard": "hood_q1", "simple": "hood_q1", "easy_price": "hood_q2"}
+
+
+def _home_hood_id(state: GameState) -> HoodId:
+    ruleset = str(state.configuration.get("ruleset_id", "standard"))
+    return HoodId(_HOME_HOOD_BY_RULESET.get(ruleset, "hood_q1"))
+
+
 def _ready_for_human(state: GameState) -> None:
     """Common to every scenario: it's the human's own turn, right now,
     in a phase `legal_actions.py::get_legal_decision` actually serves
@@ -161,16 +174,30 @@ def _free_pawn(state: GameState, player: PlayerState) -> PawnId:
 def _keep_single_criminal(state: GameState) -> None:
     """Setup scatters 3 of the human's Criminals over the map; with all 3
     the first decisions offer ~7 destinations per pawn at once, too busy
-    for a clean "click the pawn, then its destination" lesson. Two go back
-    to the Covo — hood_q1's own stays."""
+    for a clean "click the pawn, then its destination" lesson. All but one
+    go back to the Covo, and the one that stays is in the home Hood — put
+    there from the Covo when setup left none in it (the home Hood is a
+    fixed one, and which Hoods the human's first Criminals landed in
+    depends on the cards dealt)."""
     player = _human(state)
+    home_id = _home_hood_id(state)
+    kept = False
     for pawn_id in player.pawn_ids:
         pawn = state.pawns[pawn_id]
         hood_id = pawn.location.hood_id
-        if pawn.role == PawnRole.CRIMINAL and hood_id is not None and hood_id != "hood_q1":
-            state.board.hoods[hood_id].criminal_pawn_ids.remove(pawn_id)
-            pawn.role = PawnRole.IN_BASE
-            pawn.location = PawnLocation.base()
+        if pawn.role != PawnRole.CRIMINAL or hood_id is None:
+            continue
+        if hood_id == home_id and not kept:
+            kept = True
+            continue
+        state.board.hoods[hood_id].criminal_pawn_ids.remove(pawn_id)
+        pawn.role = PawnRole.IN_BASE
+        pawn.location = PawnLocation.base()
+    if not kept:
+        pawn_id = _free_pawn(state, player)
+        state.pawns[pawn_id].role = PawnRole.CRIMINAL
+        state.pawns[pawn_id].location = PawnLocation.hood(home_id)
+        state.board.hoods[home_id].criminal_pawn_ids.append(pawn_id)
 
 
 def prepare_tutorial_state(state: GameState) -> None:
@@ -196,10 +223,10 @@ def build_place_criminal(state: GameState, game_data: GameData) -> None:
 
 
 def build_move_criminal(state: GameState, game_data: GameData) -> None:
-    """hood_q1/hood_q3 are both revealed from setup and adjacent
-    (`data/board.json`), and `prepare_tutorial_state` already left exactly
-    one of the human's Criminals on the map (in hood_q1) — only the
-    decision itself is set here."""
+    """The home Hood has a revealed neighbour to move to (`data/board.json`,
+    `data_packs/easy_price/board.json`), and `prepare_tutorial_state`
+    already left exactly one of the human's Criminals on the map, in the
+    home Hood — only the decision itself is set here."""
     player = _human(state)
     _ready_for_human(state)
     state.active_step = ActiveStep.WAITING_FOR_MAIN_ACTION_TARGETS
@@ -209,7 +236,7 @@ def build_move_criminal(state: GameState, game_data: GameData) -> None:
 
 def build_buy_dope(state: GameState, game_data: GameData) -> None:
     """Grit 3: a package of up to 3 purchases, to teach "click several
-    targets, then Confirm" — hood_q1 already has 3 units of Dope in
+    targets, then Confirm" — the home Hood already has 3 units of Dope in
     stock at setup and one of the human's own Criminals already stands
     there."""
     player = _human(state)
@@ -226,7 +253,7 @@ def build_brawl_trigger(state: GameState, game_data: GameData) -> None:
     tutorial cards — trigger/cards/reward/Gancio/relocation — sharing
     this one sandbox instead of each being its own throwaway game).
 
-    A Rissa already underway in hood_q1, with the Hood actually
+    A Rissa already underway in the home Hood, with the Hood actually
     holding the 5 Criminals that trigger one (`brawl_trigger_criminal_
     count`), one of them the human's own — the board has to *show* the
     situation the card is talking about (game designer, 2026-09-24: "non
@@ -237,13 +264,13 @@ def build_brawl_trigger(state: GameState, game_data: GameData) -> None:
     an obviously-strong card to play."""
     player = _human(state)
     _ready_for_human(state)
-    hood_id = HoodId("hood_q1")
+    hood_id = _home_hood_id(state)
     other_ids = [PlayerId(f"player_{i}") for i in (1, 2, 3)]
     hood = state.board.hoods[hood_id]
 
     # Cleared first, then refilled to *exactly* the trigger count: setup
-    # already scatters a few Criminals into hood_q1 (how many, and whose,
-    # depends on the seed), so appending blindly overfilled it past 5.
+    # may already have put a few Criminals into the home Hood (how many, and
+    # whose, depends on the seed), so appending blindly overfilled it past 5.
     for pawn_id in list(hood.criminal_pawn_ids):
         pawn = state.pawns[pawn_id]
         pawn.role = PawnRole.IN_BASE
@@ -287,11 +314,12 @@ def build_sell_dope(state: GameState, game_data: GameData) -> None:
 
 
 def _place_cop_next_to_the_human(state: GameState) -> None:
-    """A Cop in hood_q1, where one of the human's own Criminals already
-    stands from setup — both officer lessons need a reachable target.
+    """A Cop in the home Hood, where one of the human's own Criminals already
+    stands (`prepare_tutorial_state`) — both officer lessons need a reachable target.
     Idempotent: the tutorial is one continuous game, so an earlier lesson
     may already have moved, arrested or bought this very Cop."""
     officer_id = OfficerId("officer_tutorial_cop")
+    home_id = _home_hood_id(state)
     previous = state.board.officers.pop(officer_id, None)
     if previous is not None:
         for hood in state.board.hoods.values():
@@ -301,13 +329,13 @@ def _place_cop_next_to_the_human(state: GameState) -> None:
         officer_id=officer_id,
         officer_type=OfficerType.COP,
         location_type=OfficerLocationType.HOOD,
-        hood_id=HoodId("hood_q1"),
+        hood_id=home_id,
     )
-    state.board.hoods[HoodId("hood_q1")].cop_ids.append(officer_id)
+    state.board.hoods[home_id].cop_ids.append(officer_id)
 
 
 def _place_fed_in_a_spot(state: GameState) -> None:
-    """A Fed in spot_artisti_1 (same Contact as hood_q1), so the Cops-and-
+    """A Fed in spot_artisti_1 (same Contact as the home Hood), so the Cops-and-
     Feds card can show both kinds of officer — a Cop in a Hood, a Fed in a
     Spot. Idempotent for the same reason as the Cop above."""
     officer_id = OfficerId("officer_tutorial_fed")
@@ -377,7 +405,7 @@ def build_first_player_raid(state: GameState, game_data: GameData) -> None:
 
 def build_criminal_states(state: GameState, game_data: GameData) -> None:
     """One pawn in each of the 4 roles a Criminal can end up in, all at
-    once — Criminal (already in hood_q1 from setup), Link, Gambler, Rat
+    once — Criminal (already in the home Hood), Link, Gambler, Rat
     — so a single board shows every one side by side
     (tutorial_istruzioni.md Scena 11)."""
     player = _human(state)

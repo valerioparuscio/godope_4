@@ -10,7 +10,7 @@ import { TutorialSheet } from './TutorialSheet';
 import './TutorialGame.css';
 import { collectFreshMatchOutcomes, type QueuedOutcome } from '../outcome-queue';
 import { localizeScenario } from '../tutorial/localize';
-import { TUTORIAL_SCENARIOS } from '../tutorial/scenarios';
+import { tutorialScenarios } from '../tutorial/scenarios';
 import type { GameViewResponse } from '../types';
 import { BoardView } from './BoardView';
 import { DecisionPanel } from './DecisionPanel';
@@ -52,8 +52,10 @@ export function TutorialGame({ onClose }: TutorialGameProps) {
   // only move that can't be patched forward.
   const stagedIndex = useRef(-1);
 
+  // The lessons are built now, with the board layout already in place (see `tutorialScenarios`).
+  const scenarios = tutorialScenarios();
   // The scene's words in the interface language (the stage, markers' positions and the rest are shared).
-  const scenario = localizeScenario(TUTORIAL_SCENARIOS[index]);
+  const scenario = localizeScenario(scenarios[index]);
   const ready = readyIndex === index;
 
   useEffect(() => {
@@ -68,7 +70,7 @@ export function TutorialGame({ onClose }: TutorialGameProps) {
         if (gameId.current === null || index < stagedIndex.current) {
           // Fresh game for the first card, then every later card's stage in
           // order — what going back to card `index` would have looked like.
-          const first = TUTORIAL_SCENARIOS[0].stage!;
+          const first = scenarios[0].stage!;
           const created = await createTutorialGame(first);
           gameId.current = created.game_id;
           stagedIndex.current = 0;
@@ -76,7 +78,7 @@ export function TutorialGame({ onClose }: TutorialGameProps) {
         }
         const id = gameId.current!;
         while (stagedIndex.current < index) {
-          const next = TUTORIAL_SCENARIOS[stagedIndex.current + 1];
+          const next = scenarios[stagedIndex.current + 1];
           // The Evasion card replays like in a real game (see jail-evasion.ts)
           // — but only when it is the single step we just moved forward to.
           // (`events` is missing from an older backend: no replay then, just the result.)
@@ -106,7 +108,7 @@ export function TutorialGame({ onClose }: TutorialGameProps) {
     return () => {
       cancelled = true;
     };
-  }, [index]);
+  }, [index, scenarios]);
 
   useEffect(() => {
     if (!view) return;
@@ -185,7 +187,7 @@ export function TutorialGame({ onClose }: TutorialGameProps) {
   }
 
   function goNext() {
-    if (index + 1 < TUTORIAL_SCENARIOS.length) {
+    if (index + 1 < scenarios.length) {
       setIndex((i) => i + 1);
     } else {
       onClose();
@@ -197,7 +199,7 @@ export function TutorialGame({ onClose }: TutorialGameProps) {
   }
 
 
-  const isLast = index + 1 >= TUTORIAL_SCENARIOS.length;
+  const isLast = index + 1 >= scenarios.length;
   // Observation steps hide the sandbox decision until the next lesson.
   const isObserve = !!scenario.observeOnly;
   const finished = done || isObserve;
@@ -230,10 +232,10 @@ export function TutorialGame({ onClose }: TutorialGameProps) {
           </div>
           <div className={'top-strip__decision-area human-controls tutorial-game__controls' + (liveDecision ? ' tutorial-game__controls--interactive human-controls--action' : '') + (!message ? ' tutorial-game__controls--title-only' : '')}>
             <div className="tutorial-game__heading">
-              <span>Tutorial · {index + 1}/{TUTORIAL_SCENARIOS.length}</span>
+              <span>Tutorial · {index + 1}/{scenarios.length}</span>
               <strong>{scenario.title}</strong>
             </div>
-            {message && <TutorialMessage text={message} interactive={!!liveDecision} />}
+            {message && <TutorialMessage text={message} interactive={!!liveDecision} action={scenario.action} />}
             {error && <p className="error" role="alert">{error}</p>}
             {!ready && !error && <p role="status">{t('tutorial.preparingBoard')}</p>}
             {view && liveDecision && <div className={'tutorial-game__decision' + (

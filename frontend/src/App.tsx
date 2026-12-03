@@ -155,7 +155,9 @@ function App() {
   const { muted: musicMuted, toggleMuted: toggleMusicMuted } = useBackgroundMusic(!!activeGame);
   const [rawView, setView] = useState<GameViewResponse | null>(null);
   // Position tables for the active game mode, set before any child renders.
-  applyBoardLayout(activeGame ? (rawView?.ruleset_id ?? 'standard') : 'standard');
+  // With no game open (menu, tutorial) it is the layout of the mode every game starts in and the
+  // tutorial is played in: Easy Price, whose board is the one in the game.
+  applyBoardLayout(activeGame ? (rawView?.ruleset_id ?? 'easy_price') : 'easy_price');
   const [dopeTransfers, setDopeTransfers] = useState<DopeTransfer[]>([]);
   const [officerEntries, setOfficerEntries] = useState<OfficerEntry[]>([]);
   const [officerPurchases, setOfficerPurchases] = useState<OfficerPurchase[]>([]);

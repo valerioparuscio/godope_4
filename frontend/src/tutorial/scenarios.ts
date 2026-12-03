@@ -22,6 +22,8 @@ export interface TutorialScenario {
   title: string;
   instruction: string;
   outcome: string;
+  /** The action (an `action_type`) the lesson teaches: its symbol leads the lesson text. */
+  action?: string;
   observeOnly?: boolean;
   followUps?: string[];
   advanceBots?: boolean;
@@ -34,23 +36,34 @@ export interface TutorialScenario {
 const arrow = (point: Point, label: string): TutorialMarker => ({ ...point, label });
 const covo: TutorialMarker = { area: 'sidebar', xPct: 55, yPct: 49, label: 'Il tuo Covo', target: '[data-player-id="player_0"] .player-card__inventory' };
 const retata: TutorialMarker = { area: 'sidebar', xPct: 45, yPct: 15, label: 'Retata', target: '.raid-banner__intro' };
-const artisti = arrow(CONTACT_HEADER_RECT.artisti, 'Cliente');
 // Link markers sit a little above the Link slot so the box doesn't cover the pawn.
 const LINK_MARKER_RISE = 4;
 const linkMarker = (point: Point, label: string): TutorialMarker =>
   arrow({ xPct: point.xPct, yPct: point.yPct - LINK_MARKER_RISE }, label);
-const gancio = linkMarker(CONTACT_LINK_SLOT_POSITION.artisti[0], 'Gancio');
-const quartiere = arrow(HOOD_POSITION.hood_q1, 'Merci');
-// Cops and Feds are small badges: the asterisk sits well clear of them (below
-// and to the side) instead of on top, where it would hide them completely.
-const copCaption = arrow({ xPct: officerBadgePoint(HOOD_POSITION.hood_q1).xPct - 4.5, yPct: officerBadgePoint(HOOD_POSITION.hood_q1).yPct + 3.5 }, 'Cops');
-const fedCaption = arrow({ xPct: officerBadgePoint(SPOT_POSITION.spot_artisti_1).xPct, yPct: officerBadgePoint(SPOT_POSITION.spot_artisti_1).yPct + 5 }, 'Feds');
 const mano: TutorialMarker = { area: 'toolbar', xPct: 25, yPct: 50, label: 'Mano', target: '.top-strip__primary-buttons .hand-drawer__toggle' };
 // The Poker's shared Gamble slot (top-left): its 3 common symbols stay on show until the match ends.
 const banco: TutorialMarker = { xPct: 12.7, yPct: 14, label: 'Banco' };
 const prezzi: TutorialMarker = { xPct: 94, yPct: 54, label: 'Prezzi' };
+// The Hood the lessons play in, and the other Hood of the same Contact: in Easy Price (the mode the
+// tutorial is played in) hood_q2 starts revealed with Dope and hood_q1 starts covered. Keep in step
+// with `_HOME_HOOD_BY_RULESET` in backend/src/dope_engine/application/tutorial.py.
+const HOME_HOOD = 'hood_q2';
+const HIDDEN_HOOD = 'hood_q1';
 
-export const TUTORIAL_SCENARIOS: TutorialScenario[] = [
+// Positions come from the board layout, which is switched in place when the tutorial opens: the
+// markers are built on first use, never when this module loads (they would hold the old board's).
+function buildScenarios(): TutorialScenario[] {
+  const artisti = arrow(CONTACT_HEADER_RECT.artisti, 'Cliente');
+  const gancio = linkMarker(CONTACT_LINK_SLOT_POSITION.artisti[0], 'Gancio');
+  const quartiere = arrow(HOOD_POSITION[HOME_HOOD], 'Merci');
+  // Cops and Feds are small badges: the asterisk sits well clear of them (below
+  // and to the side) instead of on top, where it would hide them completely.
+  const copBadge = officerBadgePoint(HOOD_POSITION[HOME_HOOD]);
+  const copCaption = arrow({ xPct: copBadge.xPct - 4.5, yPct: copBadge.yPct + 3.5 }, 'Cops');
+  const fedBadge = officerBadgePoint(SPOT_POSITION.spot_artisti_1);
+  const fedCaption = arrow({ xPct: fedBadge.xPct, yPct: fedBadge.yPct + 5 }, 'Feds');
+
+  return [
   // ── 1-10 · Il tabellone e le regole base (guarda) ────────────────────────
   {
     id: 'welcome', stage: 'intro', title: 'Benvenuti a DOPE', observeOnly: true,
@@ -84,22 +97,22 @@ export const TUTORIAL_SCENARIOS: TutorialScenario[] = [
   {
     id: 'hoods', title: 'Quartieri e Merci', observeOnly: true,
     instruction: 'Al centro dei Quartieri trovi le Merci da comprare. Attorno i Criminali.', outcome: '',
-    markers: [quartiere, arrow({ xPct: HOOD_PETAL_POSITION.hood_q1[1].xPct, yPct: HOOD_PETAL_POSITION.hood_q1[1].yPct - 5 }, 'Quartiere')],
+    markers: [quartiere, arrow({ xPct: HOOD_PETAL_POSITION[HOME_HOOD][1].xPct, yPct: HOOD_PETAL_POSITION[HOME_HOOD][1].yPct - 5 }, 'Quartiere')],
   },
   {
     id: 'hidden-hoods', title: 'Quartieri nascosti', observeOnly: true,
     instruction: 'In gioco ci sono 5 Quartieri, uno per Cliente. Altri 5 sono nascosti. Si scoprono scacciando i perdenti delle Risse.', outcome: '',
-    // hood_q1 starts revealed, hood_q2 starts hidden (data/board.json).
-    markers: [arrow(HOOD_POSITION.hood_q1, 'In gioco'), arrow(HOOD_POSITION.hood_q2, 'Nascosto')],
+    // The home Hood starts revealed, its Contact's other Hood starts hidden (data_packs/easy_price/board.json).
+    markers: [arrow(HOOD_POSITION[HOME_HOOD], 'In gioco'), arrow(HOOD_POSITION[HIDDEN_HOOD], 'Nascosto')],
   },
   {
     id: 'prices', title: 'I prezzi delle Merci', observeOnly: true,
-    instruction: 'Ogni Merce ha un prezzo indicato a destra della board. Comprare lo alza, vendere lo abbassa.', outcome: '',
+    instruction: 'Ogni Merce ha quattro prezzi possibili, a destra del tabellone: il segnalino mostra quello di adesso. Comprare e vendere non lo cambia.', outcome: '',
     markers: [prezzi],
   },
   {
     id: 'covo', title: 'Il tuo Covo', observeOnly: true,
-    instruction: 'Qui tieni Merci, Poliziotti corrotti e Chip Poker. Vedi i Job attivi.', outcome: '', markers: [covo],
+    instruction: 'Qui tieni Merci, Poliziotti corrotti e Chip Poker, al massimo 3 per tipo. Vedi i Job attivi.', outcome: '', markers: [covo],
   },
   {
     id: 'customers', title: 'I Clienti', observeOnly: true,
@@ -150,6 +163,7 @@ export const TUTORIAL_SCENARIOS: TutorialScenario[] = [
   },
   {
     id: 'place', stage: 'place_criminal', title: '1 · Piazza',
+    action: 'place_criminal',
     instruction: 'Costa 2$ e peschi una carta del Cliente. Scegli un Quartiere illuminato e conferma.',
     outcome: 'Il Criminale è nel Quartiere: 2$ pagati, una carta pescata.',
     // The stage gives 20$, the placement costs 2$.
@@ -162,24 +176,35 @@ export const TUTORIAL_SCENARIOS: TutorialScenario[] = [
   },
   {
     id: 'move', stage: 'move_criminal', title: '2 · Sposta',
+    action: 'move_criminal',
     instruction: 'Scegli la pedina, poi un luogo vicino illuminato e conferma. Pescherai ancora.',
-    outcome: 'La pedina ha raggiunto la destinazione, e hai pescato una carta.', markers: [arrow(HOOD_PETAL_POSITION.hood_q1[0], 'Criminale')],
+    outcome: 'La pedina ha raggiunto la destinazione, e hai pescato una carta.', markers: [arrow(HOOD_PETAL_POSITION[HOME_HOOD][0], 'Criminale')],
     outcomeMarkers: [mano],
   },
   {
     id: 'buy', stage: 'buy_dope', title: '3 · Acquista Merci',
+    action: 'buy_dope',
     instruction: 'Acquista una Merce in un Quartiere dove hai un Criminale. Con Grinta 3 scegli fino a 3 Criminali diversi e conferma.',
-    outcome: 'Le Merci sono nel Covo, e il loro prezzo è salito.', markers: [quartiere],
+    outcome: 'Le Merci sono nel Covo, pagate al prezzo di adesso.', markers: [quartiere],
     outcomeMarkers: [{ ...covo, label: 'Merci acquistate' }, prezzi],
   },
   {
-    id: 'price-up', title: 'Il prezzo è salito', observeOnly: true,
-    instruction: 'Ogni acquisto alza il prezzo di quella Merce. Controlla il bordo destro.', outcome: '',
-    markers: [prezzi, covo],
+    id: 'price-up', title: 'Quando cambiano i prezzi', observeOnly: true,
+    instruction: 'Il prezzo cambia solo in pochi momenti: guarda il bordo destro.', outcome: '',
+    markers: [prezzi],
+    sheet: {
+      title: 'Quando cambia un prezzo', items: [
+        { label: 'Quartiere svuotato', text: 'quella Merce va al prezzo più alto' },
+        { label: 'PdV pieno', text: 'quella Merce va al prezzo più basso' },
+        { label: 'Marketing', text: 'ogni Stonk sposta un prezzo di un livello' },
+        { label: 'Crollo', text: 'se tutte e 4 le Merci sono al massimo, tornano tutte al minimo' },
+      ],
+    },
   },
   {
     id: 'sell', stage: 'sell_dope', title: '4 · Vendi',
-    instruction: 'Scegli un Criminale in un Quartiere, vendi una Merce dal Covo a un PdV compatibile, poi conferma. Incassi e il prezzo scende.',
+    action: 'sell_dope',
+    instruction: 'Scegli un Criminale in un Quartiere, vendi una Merce dal Covo a un PdV compatibile, poi conferma. Incassi il prezzo di adesso.',
     outcome: 'Incassato. Se hai evoluto il Criminale, ora è un Gancio.', followUps: ['evolve_sale_link'],
     markers: [arrow(SPOT_POSITION.spot_artisti_1, 'PdV')],
     outcomeMarkers: [gancio],
@@ -193,7 +218,7 @@ export const TUTORIAL_SCENARIOS: TutorialScenario[] = [
       title: 'Il Marketing', items: [
         { label: 'Quando', text: 'prima di Acquista o Vendita' },
         { label: 'Come', text: 'scarti una carta che ha degli Stonk' },
-        { label: 'Effetto', text: 'ogni Stonk cambia di 1 il prezzo di una Merce, in su o in giù' },
+        { label: 'Effetto', text: 'ogni Stonk sposta di un livello il prezzo di una Merce, in su o in giù' },
         { label: 'Più Stonk', text: 'puoi dividerli come vuoi tra Merci diverse, o sulla stessa' },
       ],
     },
@@ -205,6 +230,7 @@ export const TUTORIAL_SCENARIOS: TutorialScenario[] = [
   },
   {
     id: 'maneuver', title: '5 · Manovra',
+    action: 'maneuver_officer',
     instruction: 'Scegli il Poliziotto e conferma. Poi dai ordini diversi: Sposta, Arresta o Requisisci.',
     outcome: 'Il Poliziotto ha obbedito: guarda cosa è cambiato.', followUps: ['maneuver_action'], markers: [copCaption],
     // The Cop has moved or arrested someone by now: no pointer at its old spot.
@@ -240,6 +266,7 @@ export const TUTORIAL_SCENARIOS: TutorialScenario[] = [
   },
   {
     id: 'corrupt-officer', title: '6 · Corrompi Poliziotti',
+    action: 'corrupt_officer',
     instruction: 'Scegli il Poliziotto e conferma: 7$ e va nel Covo. Poi, forse, un Job si completa.',
     outcome: 'Il Poliziotto è nel tuo Covo.', markers: [copCaption],
     outcomeMarkers: [covo],
@@ -254,18 +281,18 @@ export const TUTORIAL_SCENARIOS: TutorialScenario[] = [
     markers: [retata],
     sheet: {
       title: 'Sfugge alla Retata la squadra che ha…', items: [
-        { label: 'Retata 1', text: 'più Ganci con i Clienti' },
-        { label: 'Retata 2', text: 'meno Criminali in prigione' },
-        { label: 'Retata 3', text: 'meno valore di Merci' },
-        { label: 'Retata 4', text: 'più Chip Poker nel Covo' },
-        { label: 'Retata 5', text: 'più Cops corrotti' },
-        { label: 'Retata 6', text: 'meno dollari' },
-        { label: 'Retata 7', text: 'meno Criminali nei Quartieri' },
+        { label: 'Retata dei Palazzi', text: '+ LINKS: più Ganci con i Clienti' },
+        { label: 'Retata dalla Prigione', text: '- RATS: meno Criminali in prigione' },
+        { label: 'Retata nei Covi', text: '- DOPE: meno valore di Merci' },
+        { label: 'Retata dell’Azzardo', text: '+ POKER: più Chip Poker nel Covo' },
+        { label: 'Retata dei Corrotti', text: '+ COPS: più Cops corrotti' },
+        { label: 'Retata Finanziaria', text: '- CASH: meno dollari' },
+        { label: 'Retata in Strada', text: '- CRIMES: meno Criminali nei Quartieri' },
       ],
       footer: [
-        { label: 'Primo Turno', text: 'La Retata macchia 1 REP' },
-        { label: 'Secondo Turno', text: 'La Retata macchia 2 REP' },
-        { label: 'Terzo Turno', text: 'La Retata macchia 3 REP' },
+        { label: 'Primo Turno', text: 'chi cade macchia 1 REP' },
+        { label: 'Secondo Turno', text: 'chi cade macchia 2 REP' },
+        { label: 'Terzo Turno', text: 'chi cade macchia 3 REP' },
       ],
     },
   },
@@ -280,7 +307,7 @@ export const TUTORIAL_SCENARIOS: TutorialScenario[] = [
   {
     id: 'roles', stage: 'criminal_states', title: 'I tuoi Criminali', observeOnly: true,
     instruction: 'Una pedina cambia ruolo secondo dove si trova: Quartiere, Cliente, Den o Jail.', outcome: '',
-    markers: [arrow(HOOD_POSITION.hood_q1, 'Criminale'), gancio, arrow(DEN_POSITION, 'Gambler'), arrow(JAIL_CENTER, 'Rat')],
+    markers: [arrow(HOOD_POSITION[HOME_HOOD], 'Criminale'), gancio, arrow(DEN_POSITION, 'Gambler'), arrow(JAIL_CENTER, 'Rat')],
     sheet: {
       title: 'I 4 ruoli di una pedina', items: [
         { label: 'Criminale', text: 'in un Quartiere: conta 1' },
@@ -292,8 +319,8 @@ export const TUTORIAL_SCENARIOS: TutorialScenario[] = [
   },
   {
     id: 'links', title: 'Ganci: presenza e punti', observeOnly: true,
-    instruction: 'Un Gancio vale come un Criminale in entrambi i Quartieri del Cliente. E conta 2 nel calcolo delle maggioranze a fine partita.', outcome: '',
-    markers: [gancio, arrow(HOOD_POSITION.hood_q1, 'Quartiere'), arrow(HOOD_POSITION.hood_q2, 'Quartiere')],
+    instruction: 'Un Gancio vale come un Criminale in ogni Quartiere scoperto del Cliente. E conta 2 nel calcolo delle maggioranze a fine partita.', outcome: '',
+    markers: [gancio, arrow(HOOD_POSITION[HOME_HOOD], 'Quartiere')],
   },
   {
     id: 'links-how', title: 'Come si ottiene un Gancio', observeOnly: true,
@@ -339,17 +366,17 @@ export const TUTORIAL_SCENARIOS: TutorialScenario[] = [
   {
     id: 'brawl-start', stage: 'brawl_trigger', title: 'Scoppia una Rissa', observeOnly: true,
     instruction: 'Il 5° Criminale spostato in un Quartiere scatena la Rissa. Conta la forza di ogni gang presente.', outcome: '',
-    markers: [arrow(HOOD_POSITION.hood_q1, 'Rissa')],
+    markers: [arrow(HOOD_POSITION[HOME_HOOD], 'Rissa')],
   },
   {
     id: 'brawl-card', title: 'Gioca una carta',
     instruction: 'Forza = Criminali + Ganci + Pistole della carta. Gioca la carta dalla Mano, o passa.',
     outcome: 'Rissa conclusa: guarda il risultato e gli spostamenti sul tabellone.', advanceBots: true,
     followUps: ['choose_brawl_loser_reward', 'choose_brawl_link_evolution', 'choose_brawl_relocation_destination'],
-    markers: [arrow(HOOD_POSITION.hood_q1, 'Rissa')],
+    markers: [arrow(HOOD_POSITION[HOME_HOOD], 'Rissa')],
     outcomeMarkers: [],
     decisionInstructions: {
-      choose_brawl_loser_reward: 'Hai vinto: da ogni sconfitto prendi 2$ o 1 carta.',
+      choose_brawl_loser_reward: 'Hai vinto: da ogni sconfitto rubi 1 carta a caso.',
       choose_brawl_link_evolution: 'Puoi trasformare un tuo Criminale in Gancio. Scegli, o passa.',
       choose_brawl_relocation_destination: 'Scegli dove mandare gli sconfitti. Poi entra un Cop.',
     },
@@ -359,7 +386,7 @@ export const TUTORIAL_SCENARIOS: TutorialScenario[] = [
     instruction: 'Chi vince incassa, può creare un Gancio e manda via gli sconfitti.', outcome: '',
     sheet: {
       title: 'Il vincitore della Rissa', items: [
-        { label: '1 · Ricompensa', text: '2$ o 1 carta da ogni sconfitto' },
+        { label: '1 · Ricompensa', text: '1 carta a caso da ogni sconfitto' },
         { label: '2 · Gancio', text: 'un suo Criminale può evolvere' },
         { label: '3 · Scaccia', text: 'manda gli sconfitti in un Quartiere nascosto, che si scopre. Se non ce ne sono più, tornano nel Covo.' },
         { label: '4 · Cop', text: 'entra nel Quartiere' },
@@ -389,7 +416,7 @@ export const TUTORIAL_SCENARIOS: TutorialScenario[] = [
       title: 'Come funziona il Poker', items: [
         { label: 'Banco', text: '3 simboli comuni' },
         { label: 'Tu', text: 'giochi una carta: 2 simboli' },
-        { label: 'Vince', text: 'incassa la posta, mette una Chip nel Covo, prende un Gancio dai Preti' },
+        { label: 'Vince', text: 'incassa 2$ per ogni giocatore in partita, mette una Chip nel Covo, un suo Gambler diventa Gancio dei Preti' },
         { label: 'Perde', text: 'i Gambler sconfitti sono arrestati' },
       ],
     },
@@ -411,12 +438,12 @@ export const TUTORIAL_SCENARIOS: TutorialScenario[] = [
         { label: 'Pistole', text: 'forza extra in una Rissa' },
         { label: 'Simboli', text: 'per il Poker' },
         { label: 'Stonk', text: 'cambiano i prezzi (Marketing)' },
-        { label: 'Potenziamento', text: '+1 Grinta all’azione del Cliente' },
+        { label: 'Potenziamento', text: 'l’effetto scritto in basso, per un’azione dello stesso tipo' },
       ],
     },
   },
   {
-    id: 'hand-limit', stage: 'hand_discard', title: 'Fine Turno: massimo 5 carte',
+    id: 'hand-limit', stage: 'hand_discard', title: 'Fine Round: massimo 5 carte',
     instruction: 'Hai troppe carte. Scegli quali scartare e conferma.',
     outcome: 'Mano a posto: restano al massimo 5 carte.',
     outcomeMarkers: [mano],
@@ -428,10 +455,17 @@ export const TUTORIAL_SCENARIOS: TutorialScenario[] = [
       title: 'Riepilogo di un Round', items: [
         { label: '1', text: 'Scegli Grinta e azione' },
         { label: '2', text: 'Usa carte e Gancio' },
-        { label: '3', text: 'Il Poker si risolve a fine Round' },
-        { label: '4', text: 'A fine Turno: Retata e max 5 carte' },
+        { label: '3', text: 'A fine Round: max 5 carte, poi si risolve il Poker' },
+        { label: '4', text: 'A fine Turno: la Retata' },
         { label: '5', text: 'Dopo 3 Turni: vince chi ha più punti' },
       ],
     },
   },
-];
+  ];
+}
+
+let built: TutorialScenario[] | null = null;
+/** The lessons, built the first time they are asked for (after the board layout is in place). */
+export function tutorialScenarios(): TutorialScenario[] {
+  return (built ??= buildScenarios());
+}

@@ -130,7 +130,9 @@ def test_evasion_lesson_shows_empty_jail_and_triggering_politici_link(game_data)
 
 
 def test_poker_lesson_can_bet_reveal_and_resolve() -> None:
-    from dope_engine.adapters.http.app import _service
+    from dope_engine.adapters.http.app import TUTORIAL_RULESET, _service_for_ruleset
+
+    _service = _service_for_ruleset(TUTORIAL_RULESET)
     from dope_engine.application.command_bus import CommandSuccess
     from dope_engine.application.legal_actions import build_command_from_selection
 
@@ -154,7 +156,9 @@ def test_job_reward_scenario_completes_a_job_and_offers_the_rep_grid(
 ) -> None:
     """Buying the Cop must really complete job_02 through the engine's own
     post-command Job check, landing on the 4-column REP reward choice."""
-    from dope_engine.adapters.http.app import _service
+    from dope_engine.adapters.http.app import TUTORIAL_RULESET, _service_for_ruleset
+
+    _service = _service_for_ruleset(TUTORIAL_RULESET)
     from dope_engine.application.legal_actions import build_command_from_selection
 
     result = _service.create_tutorial_game(game_id=GameId("t_job"), scenario_id="job_reward")
@@ -193,7 +197,9 @@ CONTINUOUS_STAGE_ORDER = (
 
 
 def test_every_stage_runs_on_top_of_the_previous_in_one_game() -> None:
-    from dope_engine.adapters.http.app import _service
+    from dope_engine.adapters.http.app import TUTORIAL_RULESET, _service_for_ruleset
+
+    _service = _service_for_ruleset(TUTORIAL_RULESET)
     from dope_engine.domain.invariants import validate_invariants
 
     first, expected = CONTINUOUS_STAGE_ORDER[0]
@@ -214,7 +220,9 @@ def test_every_stage_runs_on_top_of_the_previous_in_one_game() -> None:
 def test_stages_do_not_move_the_board_unless_the_lesson_needs_it() -> None:
     """Moving from the Grit lesson to the Place lesson must leave every
     pawn exactly where it was — no pawns re-entering between cards."""
-    from dope_engine.adapters.http.app import _service
+    from dope_engine.adapters.http.app import TUTORIAL_RULESET, _service_for_ruleset
+
+    _service = _service_for_ruleset(TUTORIAL_RULESET)
 
     state = _service.create_tutorial_game(game_id=GameId("t_still"), scenario_id="grit").state
     before = {pid: (p.role, p.location) for pid, p in state.pawns.items()}
@@ -236,7 +244,9 @@ def test_officers_lesson_shows_a_cop_in_a_hood_and_a_fed_in_a_spot(game_data) ->
 def test_answering_many_lessons_in_a_row_never_ends_the_turn() -> None:
     """Each answered lesson used to advance the round counter, so the 3rd
     one (Buy) ended the Turn and resolved a Raid mid-lesson."""
-    from dope_engine.adapters.http.app import _service
+    from dope_engine.adapters.http.app import TUTORIAL_RULESET, _service_for_ruleset
+
+    _service = _service_for_ruleset(TUTORIAL_RULESET)
     from dope_engine.application.legal_actions import build_command_from_selection
 
     state = _service.create_tutorial_game(game_id=GameId("t_rounds"), scenario_id="intro").state
@@ -254,7 +264,9 @@ def test_answering_many_lessons_in_a_row_never_ends_the_turn() -> None:
 def test_evasion_stage_continues_the_jail_lesson_and_returns_its_events() -> None:
     """The Evasion card replays from real events: the 4th arrest reaches the
     Jail, then the Evasion fires (one Politici Link, the others go home)."""
-    from dope_engine.adapters.http.app import _service
+    from dope_engine.adapters.http.app import TUTORIAL_RULESET, _service_for_ruleset
+
+    _service = _service_for_ruleset(TUTORIAL_RULESET)
 
     state = _service.create_tutorial_game(game_id=GameId("t_evasion"), scenario_id="intro").state
     state = _service.apply_tutorial_stage(state, "jail_near_full")
@@ -289,3 +301,90 @@ def test_http_stage_endpoint_patches_the_running_tutorial_game() -> None:
     assert view["pending_decision"]["decision_type"] == "place_criminal"
     assert client.post(f"/api/v1/tutorial/{game_id}/stage/nope").status_code == 404
     assert client.post("/api/v1/tutorial/not_a_tutorial/stage/grit").status_code == 400
+
+
+# --- the tutorial is played in Easy Price (game designer, 2026-12-03) -------------------------
+# It used to run on the old standard board: other Hoods, price model and rules than the game.
+
+
+@pytest.fixture(scope="module")
+def easy_price_service():
+    from dope_engine.adapters.http.app import TUTORIAL_RULESET, _service_for_ruleset
+
+    return _service_for_ruleset(TUTORIAL_RULESET)
+
+
+@pytest.mark.parametrize("scenario_id", TUTORIAL_SCENARIO_IDS)
+def test_every_lesson_lands_on_its_decision_in_easy_price(easy_price_service, scenario_id) -> None:
+    service = easy_price_service
+    state = service.create_tutorial_game(game_id=GameId("t_ep"), scenario_id=scenario_id).state
+
+    assert state.configuration["ruleset_id"] == "easy_price"
+    assert state.pending_decision is not None
+    assert state.pending_decision.decision_type == EXPECTED_DECISION_TYPE_BY_SCENARIO[scenario_id]
+    assert state.pending_decision.player_id == "player_0"
+
+
+def test_the_lessons_home_hood_is_revealed_and_holds_one_criminal_in_easy_price(
+    easy_price_service,
+) -> None:
+    """hood_q1 starts covered in Easy Price: the lessons play in hood_q2, the Artisti Hood that
+    starts revealed with Dope — whatever Hoods the human's first Criminals were dealt into."""
+    for seed_game_id in ("t_home_a", "t_home_b"):
+        state = easy_price_service.create_tutorial_game(
+            game_id=GameId(seed_game_id), scenario_id="intro"
+        ).state
+        home = state.board.hoods["hood_q2"]
+        assert home.revealed and home.dope_stack
+        assert not state.board.hoods["hood_q1"].revealed
+        on_map = [
+            pid
+            for pid, pawn in state.pawns.items()
+            if pawn.owner_player_id == "player_0" and pawn.role.value == "criminal"
+        ]
+        assert on_map and all(state.pawns[pid].location.hood_id == "hood_q2" for pid in on_map)
+        assert len(on_map) == 1
+
+
+def test_the_move_lesson_has_a_revealed_destination_in_easy_price(easy_price_service) -> None:
+    """The Artisti Hood's neighbours are mostly covered in Easy Price: a revealed one (or the
+    Den) must still be on offer, never a covered Hood."""
+    state = easy_price_service.create_tutorial_game(
+        game_id=GameId("t_move_ep"), scenario_id="move_criminal"
+    ).state
+    destinations = {o.payload["destination_hood_id"] for o in state.pending_decision.options}
+    assert destinations
+    for destination in destinations - {"den"}:
+        assert state.board.hoods[destination].revealed, destination
+
+
+def test_the_brawl_and_officer_lessons_use_the_home_hood_in_easy_price(easy_price_service) -> None:
+    state = easy_price_service.create_tutorial_game(
+        game_id=GameId("t_brawl_ep"), scenario_id="brawl_trigger"
+    ).state
+    hood = state.board.hoods["hood_q2"]
+    assert len(hood.criminal_pawn_ids) == state.configuration["brawl_trigger_criminal_count"]
+    assert state.pending_brawl.hood_id == "hood_q2"
+
+    state = easy_price_service.apply_tutorial_stage(state, "maneuver_officer")
+    assert len(state.board.hoods["hood_q2"].cop_ids) == 1
+    # The Cop is in a revealed Hood, so the human can really command it.
+    assert any(
+        o.payload["officer_id"] == "officer_tutorial_cop" for o in state.pending_decision.options
+    )
+
+
+def test_a_tutorial_game_created_over_http_is_an_easy_price_game() -> None:
+    from fastapi.testclient import TestClient
+
+    from dope_engine.adapters.http.app import app
+
+    client = TestClient(app)
+    game_id = client.post("/api/v1/tutorial/grit").json()["game_id"]
+    view = client.get(f"/api/v1/games/{game_id}/view", params={"player_id": "player_0"}).json()
+    assert view["ruleset_id"] == "easy_price"
+    staged = client.post(f"/api/v1/tutorial/{game_id}/stage/buy_dope")
+    assert staged.status_code == 200
+    view = client.get(f"/api/v1/games/{game_id}/view", params={"player_id": "player_0"}).json()
+    assert view["ruleset_id"] == "easy_price"
+    assert view["pending_decision"]["decision_type"] == "buy_dope"

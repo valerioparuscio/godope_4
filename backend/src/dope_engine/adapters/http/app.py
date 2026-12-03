@@ -149,6 +149,8 @@ _service = GameService(_game_data, bot_policy=RandomLegalBot())
 # from the pack's game_config.json), so saves, replays and every endpoint
 # below pick the right service from the state alone.
 STANDARD_RULESET = "standard"
+# What the tutorial is played in: the mode every new game starts in (the client's `RULESET`).
+TUTORIAL_RULESET = "easy_price"
 _RULESET_DIRS: dict[str, Path] = {
     "simple": _REPO_ROOT / "data_packs" / "simple",
     "easy_price": _REPO_ROOT / "data_packs" / "easy_price",
@@ -627,10 +629,14 @@ def create_tutorial_game(scenario_id: str) -> CreateGameResponse:
     if scenario_id not in tutorial.TUTORIAL_SCENARIO_IDS:
         raise HTTPException(status_code=404, detail=f"Unknown tutorial scenario '{scenario_id}'")
     game_id = GameId(f"tutorial_{scenario_id}_{uuid.uuid4()}")
-    result = _service.create_tutorial_game(
+    # The tutorial is played in the mode the game itself starts in (`TUTORIAL_RULESET`): its board,
+    # prices and rules are the ones the rulebook describes (game designer, 2026-12-03: it still ran
+    # on the old standard board).
+    service = _service_for_ruleset(TUTORIAL_RULESET)
+    result = service.create_tutorial_game(
         game_id=game_id,
         scenario_id=scenario_id,
-        bot_policy=BOT_POLICY_BY_NAME["heuristic"](_game_data),
+        bot_policy=BOT_POLICY_BY_NAME["heuristic"](_game_data_by_ruleset[TUTORIAL_RULESET]),
     )
     state = result.state
     _games[game_id] = state
@@ -646,7 +652,8 @@ def advance_tutorial_stage(game_id: str, scenario_id: str) -> TutorialStageRespo
         raise HTTPException(status_code=400, detail="Not a tutorial game")
     if scenario_id not in tutorial.TUTORIAL_SCENARIO_IDS:
         raise HTTPException(status_code=404, detail=f"Unknown tutorial scenario '{scenario_id}'")
-    state, events = _service.apply_tutorial_stage_with_events(_get_state(game_id), scenario_id)
+    current = _get_state(game_id)
+    state, events = _service_for(current).apply_tutorial_stage_with_events(current, scenario_id)
     _games[game_id] = state
     _undo_snapshots.pop(game_id, None)
     return TutorialStageResponse(

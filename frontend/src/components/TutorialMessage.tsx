@@ -1,8 +1,11 @@
 import { useLayoutEffect, useRef } from 'react';
+import { actionTypeAssetUrl } from '../assets';
 import { splitSentences } from '../tutorial/text';
 
-/** Fill the space left by the heading and controls without shrinking the buttons. */
-export function TutorialMessage({ text, interactive }: { text: string; interactive: boolean }) {
+/** Fill the space left by the heading and controls without shrinking the buttons. `action` (an
+ *  `action_type`) puts that action's symbol in front of the text, picked out in the lesson's colour:
+ *  the six action lessons show which action is being tried (game designer, 2026-12-03). */
+export function TutorialMessage({ text, interactive, action }: { text: string; interactive: boolean; action?: string }) {
   const container = useRef<HTMLParagraphElement>(null);
   const content = useRef<HTMLSpanElement>(null);
   const lines = splitSentences(text);
@@ -46,9 +49,12 @@ export function TutorialMessage({ text, interactive }: { text: string; interacti
     const observer = new ResizeObserver(fit);
     observer.observe(box);
     return () => observer.disconnect();
-  }, [text, interactive, lines]);
+  }, [text, interactive, lines, action]);
 
   return <p className="tutorial-game__instruction" ref={container} aria-live="polite">
-    <span ref={content}>{lines}</span>
+    <span ref={content}>
+      {action && <img className="tutorial-game__action-icon" src={actionTypeAssetUrl(action)} alt="" />}
+      {lines}
+    </span>
   </p>;
 }
