@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   actionTypeAssetUrl,
   cardAssetUrl,
+  DOPE_ASSET,
   GRIT_ICON,
   playerColorForId,
   POKER_SYMBOL_COLOR,
@@ -26,8 +27,9 @@ interface DecisionPanelProps {
   guidanceInCorner?: boolean;
   stagedManeuverAction?: string | null;
   onStageManeuverAction?: (action: string | null) => void;
-  /** An officer taken out of a Covo is waiting for the player to say where it goes (a Rat). */
+  /** An officer the player has picked to bribe, still waiting for the next step (where it goes, how to pay). */
   stagedCorruptOfficerId?: string | null;
+  onStageCorruptOfficer?: (officerId: string | null) => void;
 }
 
 // What each Rissa reward button says: money or a card, plus the two theft rewards a
@@ -216,6 +218,165 @@ function QuickButtons({
   );
 }
 
+// "Q4" for a Hood, "PdV Artisti 1" for a Sales Spot.
+function placeLabel(placeId: string): string {
+  const spot = /^spot_(\w+)_(\d+)$/.exec(placeId);
+  if (spot) return t('decision.payoff.spot', { contact: tDyn(`contact.${spot[1]}`) ?? spot[1], n: spot[2] });
+  return placeId.replace('hood_q', t('decision.payoff.hoodShort')).toUpperCase();
+}
+
+// Card 82 "PAYOFF": a bribe can be paid with money or with 1 Dope of the Covo, so the backend lists
+// one option per (officer, place, payment) — dozens of them with a few officers around. Asked as
+// steps instead: 1. which officer, 2. where it goes (only a Rat taking one out of a Covo), 3. how to
+// pay. The options are only grouped here, never made up, and the answer is still one of them. The
+// step is read from what is staged/selected, so clicking an officer on the board or its badge on a
+// Covo card moves through the same steps; a step with a single possible answer is skipped.
+function CorruptPayoffPanel({
+  view,
+  decision,
+  selected,
+  onToggle,
+  onSubmit,
+  submitting,
+  stagedOfficerId,
+  onStageOfficer,
+}: {
+  view: GameViewResponse;
+  decision: PendingDecisionResponse;
+  selected: string[];
+  onToggle: (optionId: string) => void;
+  onSubmit: (selectedOptionIds: string[]) => void;
+  submitting: boolean;
+  stagedOfficerId?: string | null;
+  onStageOfficer?: (officerId: string | null) => void;
+}) {
+  const options = decision.options;
+  const officerOf = (option: DecisionOptionResponse) => String(option.payload.officer_id);
+  const destinationOf = (option: DecisionOptionResponse): string | null =>
+    option.payload.destination == null ? null : String(option.payload.destination);
+  const officerName = (officerId: string, destination: string | null = null) => {
+    const officer = view.officers.find((o) => o.officer_id === officerId);
+    const kind = officer?.officer_type === 'fed' ? t('decision.officer.fed') : t('decision.officer.cop');
+    const place = officer?.hood_id ?? officer?.spot_id;
+    const name = place
+      ? `${kind} ${placeLabel(place)}`
+      : officer?.owner_player_id
+        ? t('decision.payoff.inBase', { officer: kind, player: playerNameForId(view, officer.owner_player_id) })
+        : kind;
+    return destination ? t('decision.payoff.placedIn', { officer: name, place: placeLabel(destination) }) : name;
+  };
+
+  const chosen = options.find((option) => selected.includes(option.option_id));
+  const officerIds = Array.from(new Set(options.map(officerOf)));
+  const officerId = chosen
+    ? officerOf(chosen)
+    : stagedOfficerId && officerIds.includes(stagedOfficerId)
+      ? stagedOfficerId
+      : officerIds.length === 1
+        ? officerIds[0]
+        : null;
+  // Back / Pass: Back once a step has been taken, Pass (when allowed) only at the very start.
+  const atStart = !chosen && !stagedOfficerId;
+  const footer = atStart ? (
+    decision.can_pass && (
+      <button disabled={submitting} onClick={() => onSubmit([])}>{t('common.pass')}</button>
+    )
+  ) : (
+    <button
+      disabled={submitting}
+      onClick={() => (chosen ? onToggle(chosen.option_id) : onStageOfficer?.(null))}
+    >
+      {t('common.back')}
+    </button>
+  );
+
+  // Takes the answer when only one is left, otherwise moves to the next step through `advance`.
+  const next = (candidates: DecisionOptionResponse[], advance: () => void) => {
+    if (candidates.length === 1) onSubmit([candidates[0].option_id]);
+    else advance();
+  };
+
+  if (officerId === null) {
+    return (
+      <div className="decision-panel decision-panel--quick">
+        <h3>{t('decision.payoff.chooseOfficer')}</h3>
+        <div className="decision-panel__quick-buttons">
+          {officerIds.map((id) => {
+            const mine = options.filter((option) => officerOf(option) === id);
+            const asksWhere = new Set(mine.map(destinationOf)).size > 1;
+            return (
+              <button
+                key={id}
+                disabled={submitting}
+                onClick={() => asksWhere ? onStageOfficer?.(id) : next(mine, () => onToggle(mine[0].option_id))}
+              >
+                {officerName(id)}
+              </button>
+            );
+          })}
+          {footer}
+        </div>
+      </div>
+    );
+  }
+
+  const ofOfficer = options.filter((option) => officerOf(option) === officerId);
+  const destinations = Array.from(new Set(ofOfficer.map(destinationOf)));
+  const destination = chosen ? destinationOf(chosen) : destinations.length === 1 ? destinations[0] : undefined;
+
+  if (destination === undefined) {
+    return (
+      <div className="decision-panel decision-panel--quick">
+        <h3>{t('decision.payoff.chooseWhere', { officer: officerName(officerId) })}</h3>
+        <div className="decision-panel__quick-buttons">
+          {destinations.map((place) => {
+            const mine = ofOfficer.filter((option) => destinationOf(option) === place);
+            return (
+              <button
+                key={String(place)}
+                disabled={submitting}
+                onClick={() => next(mine, () => onToggle(mine[0].option_id))}
+              >
+                {place ? placeLabel(place) : officerName(officerId)}
+              </button>
+            );
+          })}
+          {footer}
+        </div>
+      </div>
+    );
+  }
+
+  const variants = ofOfficer.filter((option) => destinationOf(option) === destination);
+  return (
+    <div className="decision-panel decision-panel--quick">
+      <h3>
+        {t('decision.payoff.choosePayment', {
+          officer: officerName(officerId, variants[0]?.payload.destination_choice ? destination : null),
+        })}
+      </h3>
+      <div className="decision-panel__quick-buttons">
+        {variants.map((option) => {
+          const dopeType = option.payload.payment_dope_type;
+          return (
+            <button key={option.option_id} disabled={submitting} onClick={() => onSubmit([option.option_id])}>
+              {dopeType ? (
+                <>
+                  <img src={DOPE_ASSET[String(dopeType)]} alt="" className="decision-panel__pay-icon" />
+                  {t('decision.payoff.payDope', { dope: dopeName(String(dopeType)) })}
+                </>
+              ) : (
+                t('decision.payoff.payMoney')
+              )}
+            </button>
+          );
+        })}
+        {footer}
+      </div>
+    </div>
+  );
+}
+
 export function DecisionPanel({
   decision,
   view,
@@ -228,6 +389,7 @@ export function DecisionPanel({
   stagedManeuverAction,
   onStageManeuverAction,
   stagedCorruptOfficerId,
+  onStageCorruptOfficer,
 }: DecisionPanelProps) {
   const [marketingCardOpenedFor, setMarketingCardOpenedFor] = useState<string | null>(null);
   const isValidSelection =
@@ -834,36 +996,18 @@ export function DecisionPanel({
     decision.decision_type === 'corrupt_officer'
     && decision.options.some((o) => 'payment_dope_type' in o.payload)
   ) {
-    // Card 82 "PAYOFF": each officer can be paid in money or with 1 Dope of the Covo — listed
-    // as buttons since several options share the same officer on the board.
-    const where = (officerId: unknown) => {
-      const officer = view.officers.find((o) => o.officer_id === officerId);
-      const place = (officer?.hood_id ?? officer?.spot_id ?? '').replace('hood_q', t('decision.payoff.hoodShort')).toUpperCase();
-      return `${officer?.officer_type === 'FED' ? t('decision.officer.fed') : t('decision.officer.cop')} ${place}`.trim();
-    };
-    // A Rat puts the officer wherever the player says: that is part of the choice, so say it.
-    const placedIn = (option: DecisionOptionResponse) =>
-      option.payload.destination_choice
-        ? t('decision.payoff.placedIn', {
-            place: String(option.payload.destination).replace('hood_q', t('decision.payoff.hoodShort')).toUpperCase(),
-          })
-        : '';
+    // Card 82 "PAYOFF": asked in steps (officer, then how to pay), not as one button per combination.
     return (
-      <div className="decision-panel decision-panel--quick">
-        <h3>{t('decision.payoff.question')}</h3>
-        <div className="decision-panel__quick-buttons">
-          {decision.options.map((option) => (
-            <button key={option.option_id} disabled={submitting} onClick={() => onSubmit([option.option_id])}>
-              {where(option.payload.officer_id)}{placedIn(option)} — {option.payload.payment_dope_type
-                ? t('decision.payoff.payDope', { dope: dopeName(String(option.payload.payment_dope_type)) })
-                : t('decision.payoff.payMoney')}
-            </button>
-          ))}
-          {decision.can_pass && (
-            <button disabled={submitting} onClick={() => onSubmit([])}>{t('common.pass')}</button>
-          )}
-        </div>
-      </div>
+      <CorruptPayoffPanel
+        view={view}
+        decision={decision}
+        selected={selected}
+        onToggle={onToggle}
+        onSubmit={onSubmit}
+        submitting={submitting}
+        stagedOfficerId={stagedCorruptOfficerId}
+        onStageOfficer={onStageCorruptOfficer}
+      />
     );
   }
 

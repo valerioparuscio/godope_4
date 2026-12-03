@@ -1809,6 +1809,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The Dope of a "pay with 1 Dope" button (card 82), in front of its text. */
+.decision-panel__pay-icon {
+  height: 1.6em;
+  width: auto;
+  margin-right: 0.4em;
+  vertical-align: middle;
+}
+
 .decision-panel__quick-buttons button:hover:not(:disabled) {
   background: #c084fc;
   color: #1a1a1a;

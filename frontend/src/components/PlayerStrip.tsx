@@ -81,9 +81,10 @@ function corruptOfficerFromBaseOptions(
   });
 }
 
-// The badges to draw for those options. An officer with several different destinations (a Rat
-// puts it in any Hood/Spot — game designer, 2026-11-25) is ONE badge that asks where; otherwise
-// every option keeps its own badge, as before (e.g. the same officer paid in money or in Dope).
+// The badges to draw for those options: ONE per officer, however many options it has (a Rat puts
+// it in any Hood/Spot — game designer, 2026-11-25 — and card 82 lets it be paid in money or in any
+// Dope of the Covo). An officer with more than one option stages it, and the decision panel asks
+// the rest (where, how to pay).
 function corruptOfficerFromBaseBadges(
   view: GameViewResponse,
   decision: PendingDecisionResponse | null | undefined,
@@ -94,11 +95,7 @@ function corruptOfficerFromBaseBadges(
     const officerId = option.payload.officer_id as string;
     byOfficer.set(officerId, [...(byOfficer.get(officerId) ?? []), option]);
   }
-  return [...byOfficer.entries()].flatMap(([officerId, options]) =>
-    new Set(options.map((option) => option.payload.destination)).size > 1
-      ? [{ key: officerId, officerId, options }]
-      : options.map((option) => ({ key: option.option_id, officerId, options: [option] })),
-  );
+  return [...byOfficer.entries()].map(([officerId, options]) => ({ key: officerId, officerId, options }));
 }
 
 // Only the Dope types this game has (the simplified mode has no polpo).
@@ -218,9 +215,9 @@ export function PlayerStrip({
                     ({ key, officerId, options }) => {
                       const officer = view.officers.find((o) => o.officer_id === officerId);
                       const choosesDestination = options.length > 1 && !!onStageOfficer;
-                      const isSelected = choosesDestination
-                        ? stagedOfficerId === officerId
-                        : options.some((option) => selected.includes(option.option_id));
+                      const isSelected =
+                        stagedOfficerId === officerId ||
+                        options.some((option) => selected.includes(option.option_id));
                       return (
                         <img
                           key={key}

@@ -347,6 +347,13 @@ function App() {
     });
   }
 
+  // An officer picked to bribe, waiting for the next step (where it goes, how to pay): from the
+  // Covo badges or the decision panel. Clears any option already selected.
+  function stageCorruptOfficer(officerId: string | null) {
+    setSelected([]);
+    setStagedCorruptOfficerId(officerId);
+  }
+
   async function handleStart(
     seed: number,
     humanSeat: number,
@@ -858,10 +865,7 @@ function App() {
           selected={selected}
           onToggle={toggleSelected}
           stagedOfficerId={stagedCorruptOfficerId}
-          onStageOfficer={(officerId) => {
-            setSelected([]);
-            setStagedCorruptOfficerId(officerId);
-          }}
+          onStageOfficer={stageCorruptOfficer}
         />
       </aside>
 
@@ -919,6 +923,7 @@ function App() {
                             stagedManeuverAction={stagedManeuverAction}
                             onStageManeuverAction={setStagedManeuverAction}
                             stagedCorruptOfficerId={stagedCorruptOfficerId}
+                            onStageCorruptOfficer={stageCorruptOfficer}
                           />
                           {ACTION_PACKAGE_TYPES.has(view.pending_decision.decision_type) && view.pending_decision.max_selections > 0 && (
                             <div className="decision-message-shell__progress" aria-label={t('app.progress', { selected: selected.length, max: view.pending_decision.max_selections })}>

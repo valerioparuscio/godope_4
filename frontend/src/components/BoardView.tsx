@@ -1762,8 +1762,21 @@ export function BoardView({
   // needed beyond the current view itself.
   const jailIsFull = view.jail_slots.every((slot) => slot.rat_pawn_id !== null);
 
-  const corruptDestinationStaged =
-    decision?.decision_type === 'corrupt_officer' && !!stagedCorruptOfficerId;
+  // The Hoods/Spots a staged officer (taken out of a Covo by a Rat) can be put in — one highlight per
+  // place even when card 82 lists one option per way of paying. They are shown only when there is a
+  // real choice to make; with a single place the decision panel goes on to ask how to pay.
+  const corruptDestinationOptions: DecisionOptionResponse[] = [];
+  if (decision?.decision_type === 'corrupt_officer' && stagedCorruptOfficerId) {
+    const places = new Set<string>();
+    for (const option of decision.options) {
+      if (option.payload.officer_id !== stagedCorruptOfficerId || option.payload.destination == null) continue;
+      const place = String(option.payload.destination);
+      if (places.has(place)) continue;
+      places.add(place);
+      corruptDestinationOptions.push(option);
+    }
+  }
+  const corruptDestinationStaged = corruptDestinationOptions.length > 1;
 
   const officerLocation = new Map<string, Point>();
   for (const officer of view.officers) {
@@ -2161,9 +2174,7 @@ export function BoardView({
       )}
       {decision && selected && onToggle && corruptDestinationStaged && (
         <CorruptDestinationHighlights
-          options={decision.options.filter(
-            (option) => option.payload.officer_id === stagedCorruptOfficerId && option.payload.destination != null,
-          )}
+          options={corruptDestinationOptions}
           selected={selected}
           onToggle={onToggle}
         />
