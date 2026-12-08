@@ -19,6 +19,7 @@ export const VARIANTS_PAGES: RulePage[] = [
       'Il Marketing funziona come nel gioco Big: ogni Stonk sposta di un livello il prezzo di una Merce a scelta, e puoi dividerli tra Merci diverse o sommarli sulla stessa.',
       'Il lancio del Poker non dà più soldi. Il vincitore incassa 2$ per ogni giocatore che ha partecipato (lui compreso): i soldi arrivano dalla banca, gli sconfitti non perdono nulla. In caso di pareggio nessuno incassa e i premi si accumulano: chi vince la partita successiva prende anche 2$ per ogni Chip riportata. Restano le Chip, i Link e le altre ricompense.',
       'Nella Rissa il vincitore ruba sempre una carta a ogni sconfitto: non si sceglie più tra soldi e carta. Le carte con un premio extra restano e si aggiungono: SHAKE DOWN prende anche 4$, TAKE THE POT anche una Chip Poker, SPOILS anche una Merce a scelta. Se lo sconfitto non ha carte in mano non si ruba nulla.',
+      'Se nel Quartiere della Rissa c’è già un Cop (quello che entra a fine Rissa non conta), i Criminali sconfitti non vanno in un Quartiere nascosto: vengono arrestati e finiscono in Jail, uno per ogni sconfitto. Il vincitore incassa e può creare il Gancio come sempre; nessun Quartiere si scopre e non si pesca la carta del Quartiere. Se la Jail si riempie scatta l’Evasione.',
     ],
     attenzione: [
       'Il prezzo 0 della Rana è un prezzo vero: comprarla non costa nulla.',

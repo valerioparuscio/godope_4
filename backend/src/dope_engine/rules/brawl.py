@@ -56,6 +56,11 @@ something stay and add to it: SHAKE DOWN +4$ (2$ + its bonus), TAKE THE POT a Po
 Dope of the winner's choice (the only decision left, and only when the loser holds more than one
 type of Dope).
 
+Also "Easy Price" (game designer, 2026-12-08, `brawl_cop_arrests_losers`): when the Hood of the
+Rissa already has a Cop, the defeated Criminals are not sent to a hidden Hood but arrested, exactly
+like cards 33/34 "FALL GUY" (`cop_arrests_losers`, `_send_losers_to_jail_if_due`); no hidden Hood
+is revealed and no card is drawn. The Cop that enters after the Rissa does not count.
+
 Known gap, not yet handled: relocating a defeated Criminal into a
 just-revealed Hood does not itself re-check for a *new* Rissa there —
 with the one-Criminal-per-loser rule above and only 4 players in the
@@ -629,7 +634,7 @@ def _after_loser_reward(
         progress.pending_outcome = None
     if all_done and skills.brawl_win_link_from_base(state, winner):
         _auto_apply_brawl_link_from_base(state, progress, winner, events)
-    if _send_losers_to_jail_if_card(state, progress, events):
+    if _send_losers_to_jail_if_due(state, progress, events):
         return _finish_brawl(state, progress, events)
     return _continue(state, events)
 
@@ -906,7 +911,7 @@ def _handle_choose_brawl_link_evolution(
         economy.check_hood_cop_removal(state, hood, events)
 
     progress.link_evolution_done = True
-    if _send_losers_to_jail_if_card(state, progress, events):
+    if _send_losers_to_jail_if_due(state, progress, events):
         return _finish_brawl(state, progress, events)
     return _continue(state, events)
 
@@ -921,20 +926,30 @@ def _winner_link_level(state: GameState, progress: BrawlProgress) -> int:
     return 1
 
 
-def _send_losers_to_jail_if_card(
+def cop_arrests_losers(state: GameState, hood: HoodState) -> bool:
+    """Easy Price (game designer, 2026-12-08, `brawl_cop_arrests_losers`): a Rissa in a Hood that
+    already has a Cop does not send the defeated Criminals to a hidden Hood — they are arrested.
+    "Already": the Cop that enters once the Rissa is over (`_finish_brawl`) does not count, or
+    the rule would always apply."""
+    return bool(state.configuration.get("brawl_cop_arrests_losers")) and bool(hood.cop_ids)
+
+
+def _send_losers_to_jail_if_due(
     state: GameState, progress: BrawlProgress, events: list[DomainEvent]
 ) -> bool:
-    """Cards 33/34 "FALL GUY" (game designer, 2026-10-15): instead of being relocated to a hidden
-    Hood, each defeated participant's one pawn in the Hood goes to the Jail (the reward is still
-    taken), in turn order starting after the winner; a Jail that fills triggers the Evasion as
-    for any arrest. Runs once the rewards and the Link evolution are done; returns whether it
-    handled the relocation step."""
+    """Instead of being relocated to a hidden Hood, each defeated participant's one pawn in the
+    Hood goes to the Jail (the reward is still taken), in turn order starting after the winner; a
+    Jail that fills triggers the Evasion as for any arrest. Due when the winner plays cards 33/34
+    "FALL GUY" (game designer, 2026-10-15) or when the Hood already has a Cop in a mode with
+    `brawl_cop_arrests_losers` (`cop_arrests_losers`). Runs once the rewards and the Link
+    evolution are done; returns whether it handled the relocation step."""
     if progress.winner_id is None or progress.relocation_done:
         return False
     if progress.reward_loser_index < len(progress.loser_ids) or not progress.link_evolution_done:
         return False
     boost = find_player(state, progress.winner_id).active_card_boost
-    if boost is None or boost["type"] != "brawl_losers_to_jail":
+    fall_guy = boost is not None and boost["type"] == "brawl_losers_to_jail"
+    if not fall_guy and not cop_arrests_losers(state, state.board.hoods[progress.hood_id]):
         return False
     order = state.player_order
     start = order.index(progress.winner_id) + 1

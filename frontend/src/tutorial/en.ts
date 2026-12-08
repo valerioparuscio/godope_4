@@ -42,8 +42,8 @@ export const TUTORIAL_EN: Record<string, string> = {
   Quartiere: 'Hood',
 
   'Quartieri nascosti': 'Hidden Hoods',
-  'In gioco ci sono 5 Quartieri, uno per Cliente. Altri 5 sono nascosti. Si scoprono scacciando i perdenti delle Risse.':
-    'There are 5 Hoods in play, one per Contact. Another 5 are hidden. They are revealed by driving out the losers of Brawls.',
+  'In gioco ci sono 5 Quartieri, uno per Cliente. Altri 5 sono nascosti: si scoprono quando una Rissa vi scaccia i perdenti, se nel suo Quartiere non c’è già un Cop.':
+    'There are 5 Hoods in play, one per Contact. Another 5 are hidden: they are revealed when a Brawl drives its losers there, if its Hood has no Cop yet.',
   'In gioco': 'In play',
   Nascosto: 'Hidden',
 
@@ -284,7 +284,7 @@ export const TUTORIAL_EN: Record<string, string> = {
   '2 · Gancio': '2 · Link',
   'un suo Criminale può evolvere': 'one of their Criminals can evolve',
   '3 · Scaccia': '3 · Drive out',
-  'manda gli sconfitti in un Quartiere nascosto, che si scopre. Se non ce ne sono più, tornano nel Covo.': 'sends the losers to a hidden Hood, which gets revealed. If there are none left, they go back to the Base.',
+  'manda gli sconfitti in un Quartiere nascosto, che si scopre; se non ce ne sono più, tornano nel Covo. Se nel Quartiere c’è già un Cop, vanno invece in Jail.': 'sends the losers to a hidden Hood, which gets revealed; if there are none left, they go back to the Base. If the Hood already has a Cop, they go to the Jail instead.',
   '4 · Cop': '4 · Cop',
   'entra nel Quartiere': 'enters the Hood',
 

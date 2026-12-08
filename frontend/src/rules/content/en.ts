@@ -316,6 +316,7 @@ export const RULE_PAGES_EN: Record<string, RulePageText> = {
       'Marketing works as in the Big game: each Stonk moves the price of a Dope of your choice by one level, and you can split them among different Dope or stack them on the same one.',
       'Launching a Poker no longer gives money. The winner collects 2$ for every player who took part (themselves included): the money comes from the bank, the losers lose nothing. On a tie nobody is paid and the prizes accumulate: whoever wins the next match also takes 2$ for every Chip carried over. The Chips, the Links and the other rewards stay.',
       'In a Brawl the winner always steals a card from each loser: there is no more choosing between money and a card. Cards with an extra prize stay and add to it: SHAKE DOWN also takes 4$, TAKE THE POT also a Poker Chip, SPOILS also a Dope of your choice. If the loser has no cards in hand, nothing is stolen.',
+      'If the Hood of the Brawl already has a Cop (the one that enters after the Brawl does not count), the defeated Criminals do not go to a hidden Hood: they are arrested and end up in the Jail, one for each loser. The winner collects and can create the Link as usual; no Hood is revealed and no Hood card is drawn. If the Jail fills up, the Evasion happens.',
     ],
     attenzione: [
       'The Frog’s price 0 is a real price: buying it costs nothing.',

@@ -101,7 +101,7 @@ function buildScenarios(): TutorialScenario[] {
   },
   {
     id: 'hidden-hoods', title: 'Quartieri nascosti', observeOnly: true,
-    instruction: 'In gioco ci sono 5 Quartieri, uno per Cliente. Altri 5 sono nascosti. Si scoprono scacciando i perdenti delle Risse.', outcome: '',
+    instruction: 'In gioco ci sono 5 Quartieri, uno per Cliente. Altri 5 sono nascosti: si scoprono quando una Rissa vi scaccia i perdenti, se nel suo Quartiere non c’è già un Cop.', outcome: '',
     // The home Hood starts revealed, its Contact's other Hood starts hidden (data_packs/easy_price/board.json).
     markers: [arrow(HOOD_POSITION[HOME_HOOD], 'In gioco'), arrow(HOOD_POSITION[HIDDEN_HOOD], 'Nascosto')],
   },
@@ -388,7 +388,7 @@ function buildScenarios(): TutorialScenario[] {
       title: 'Il vincitore della Rissa', items: [
         { label: '1 · Ricompensa', text: '1 carta a caso da ogni sconfitto' },
         { label: '2 · Gancio', text: 'un suo Criminale può evolvere' },
-        { label: '3 · Scaccia', text: 'manda gli sconfitti in un Quartiere nascosto, che si scopre. Se non ce ne sono più, tornano nel Covo.' },
+        { label: '3 · Scaccia', text: 'manda gli sconfitti in un Quartiere nascosto, che si scopre; se non ce ne sono più, tornano nel Covo. Se nel Quartiere c’è già un Cop, vanno invece in Jail.' },
         { label: '4 · Cop', text: 'entra nel Quartiere' },
       ],
     },

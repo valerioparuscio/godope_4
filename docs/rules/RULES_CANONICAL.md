@@ -851,6 +851,16 @@ punti delle Chip.
     relativa carta), se c'è, o nel Covo.
 - Dopo una rissa un Cops entra in gioco nel Quartiere.
 
+**Decisione (2026-12-08), solo Easy Price (`brawl_cop_arrests_losers`):** se nel Quartiere
+della Rissa c'è già un Cop, i Criminali sconfitti **non** vanno in un Quartiere inesplorato:
+vengono arrestati. Ogni sconfitto manda in Jail la sua pedina (una sola, come per lo
+spostamento), nell'ordine di turno a partire dal giocatore dopo il vincitore. La ricompensa del
+vincitore e l'eventuale Gancio restano; nessun Quartiere si scopre e non si pesca la carta del
+Quartiere; se la Jail si riempie scatta l'Evasione come per ogni arresto. Il Cop che entra a
+fine Rissa non conta (altrimenti la regola varrebbe sempre). Stesso esito delle carte 33/34
+FALL GUY, che lo producono anche senza Cop. Nelle altre modalità e nei salvataggi precedenti
+(senza la chiave) la Rissa funziona come sopra.
+
 **Decisione (2026-07-30), superata dal 2026-09-25 sotto:** la forza
 (Criminali + Links + Pistole) può scendere sotto zero; è una somma
 algebrica senza troncamento a zero. Restava valida quando le Pistole di
