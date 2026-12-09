@@ -880,6 +880,7 @@ def _handle_choose_action_type(
     player.officer_corruptor_pawn_ids_this_action = []
     player.marketing_cards_played_this_action = 0
     player.marketing_after_boost = False
+    player.poker_launched_this_action = False
     if state.active_step == ActiveStep.WAITING_FOR_MAIN_ACTION_TARGETS:
         player.action_types_used_this_turn.append(action_type)
     events: list[DomainEvent] = []

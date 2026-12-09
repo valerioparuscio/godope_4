@@ -569,6 +569,7 @@ def finish_action_or_extra(
     player.active_card_boost = None
     player.marketing_cards_played_this_action = 0
     player.marketing_after_boost = False
+    player.poker_launched_this_action = False
     player.trade_pawn_ids = []
     player.trade_hood_ids = []
     player.followup_restriction = None

@@ -25,7 +25,7 @@ export const BASICS_PAGES: RulePage[] = [
     keywords: ['round', 'grinta', 'azione', 'azione extra', 'link', 'scarto'],
     cosaFai: [
       'Scegli uno dei tuoi 3 segnalini Grinta (valori 1, 2 e 3) e assegnalo a una delle 6 azioni base.',
-      "Se vuoi, gioca una o più carte per potenziare l'azione scelta o per fare Marketing.",
+      "Se vuoi, gioca carte con l'azione scelta: o un Poker (carta Gamble) o un potenziamento dell'azione, non entrambi; poi il Marketing, se compri o vendi.",
       'Fai agire fino al valore del segnalino scelto: ogni pedina che partecipa esegue una copia della stessa azione, dalla propria posizione.',
       "Se hai un Link libero, puoi anche spendere un'azione extra, prima o dopo l'azione principale.",
       'Scarta carte finché non ne hai al massimo 5 in mano.',

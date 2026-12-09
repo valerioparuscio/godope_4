@@ -253,6 +253,8 @@ def _handle_launch_poker(
 
     player.hand_card_ids.remove(card_id)
     state.decks.customer_decks_by_contact[PRETI_CONTACT_ID].discard_pile_card_ids.append(card_id)
+    # From here on this action takes no Card Boost (game designer, 2026-12-09).
+    player.poker_launched_this_action = True
     base_cashout = state.configuration["poker_launch_cashout"]
     player.money += skills.poker_launch_cashout(state, player, base_cashout)
     emit_skill_effects(

@@ -125,6 +125,7 @@ def _reset_flow(state: GameState) -> None:
         player.moved_pawn_ids_this_action = []
         player.action_types_used_this_turn = []
         player.poker_launch_return_step = None
+        player.poker_launched_this_action = False
     player = _human(state)
     if not player.available_grit_values:
         player.available_grit_values = [1, 2, 3]

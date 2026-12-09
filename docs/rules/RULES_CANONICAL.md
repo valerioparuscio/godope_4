@@ -940,6 +940,15 @@ identico all'unica partita del round.
 - Le carte Gamble permettono di associare ad una azione base il lancio di
   una partita a Poker (un solo slot per round, condiviso da tutto il
   tavolo — vedi decisione 2026-09-04 sopra).
+- **Decisione (2026-12-09) — Poker o potenziamento, mai entrambi:** con la
+  stessa azione si lancia un Poker **oppure** si gioca una carta di
+  potenziamento dell'azione, non tutte e due. Dopo il lancio del Poker non
+  viene più proposto nessun potenziamento per quell'azione (il Marketing resta
+  possibile: è un altro uso della carta). Se si sceglie il potenziamento, il
+  Poker non si può più lanciare con quell'azione. Vale per ogni azione, anche
+  un'azione extra da Gancio, che ha le sue offerte: un Poker lanciato con
+  l'azione base non toglie il potenziamento all'azione extra, e viceversa.
+  Prima il potenziamento si poteva giocare anche dopo il lancio del Poker.
 - Il giocatore che lancia una partita posiziona la carta sul tabellone,
   incassa 3 dollari e manda un Criminale dal Covo nel Den, se c'è posto,
   pescando una carta. **Decisione (2026-11-01):** mandare il Criminale nel

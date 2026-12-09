@@ -18,6 +18,13 @@ order" shape those two already use — see
 branch, all three of which call `offer_boost_or_resume` below instead of
 resuming directly).
 
+Poker and Card Boost exclude each other for one action (game designer,
+2026-12-09: "o gioca poker o gioca potenziamento azione, non entrambe"):
+once a Poker is launched with the action (`PlayerState.
+poker_launched_this_action`) no Card Boost is offered, and a boost played
+instead of the launch simply means the launch was declined first (it is
+offered before). Marketing is unaffected by either.
+
 A card's `effect` is `None` for every Gamble (Preti) card and for any
 card whose effect isn't implemented yet (`docs/rules/RULES_PENDING.md`)
 — such a card is simply never boost-eligible, same as a card with no
@@ -114,6 +121,10 @@ def can_play_boost_for_action(
     card_effect_by_id: dict[CardId, dict | None],
     action_type_by_card_id: dict[CardId, ActionType | None],
 ) -> bool:
+    if player.poker_launched_this_action:
+        # Poker or Card Boost with the same action, never both (game designer, 2026-12-09).
+        return False
+
     def eligible(card_id: CardId) -> bool:
         effect = card_effect_by_id.get(card_id)
         if effect is None or action_type_by_card_id.get(card_id) != action_type:
@@ -170,6 +181,14 @@ def _handle_play_customer_card_boost(
         )
 
     player = find_player(state, command.player_id)
+    if player.poker_launched_this_action:
+        return CommandFailure(
+            DomainError(
+                code="card_boost_excluded_by_poker",
+                message="A Poker was launched with this action: no Card Boost for it.",
+                details={},
+            )
+        )
     effect = card_effect_by_id.get(command.card_id)
     action_type = player.pending_action_type
     if (

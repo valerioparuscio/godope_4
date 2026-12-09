@@ -21,13 +21,14 @@ from dope_engine.domain.commands import (
     LaunchPoker,
     PassOptionalStep,
     PlacePokerBet,
+    PlayCustomerCardBoost,
     PlayPokerCard,
 )
 from dope_engine.domain.entities import PawnLocation
 from dope_engine.domain.enums import ActiveStep, PawnRole, PokerSymbolColor
 from dope_engine.domain.ids import ContactId, GameId
 from dope_engine.domain.state import GameState, PokerMatchState, find_player
-from dope_engine.rules import jail, poker, turn_flow
+from dope_engine.rules import customer_cards, jail, poker, turn_flow
 from dope_engine.rules.setup import create_initial_state
 
 PRETI = ContactId("preti")
@@ -35,10 +36,19 @@ ARANCIONE = PokerSymbolColor.ARANCIONE
 ROSA = PokerSymbolColor.ROSA
 
 
-def _bus(game_data, banco_override=None, poker_override=None, stonk_count_by_card_id=None):
+def _bus(
+    game_data,
+    banco_override=None,
+    poker_override=None,
+    stonk_count_by_card_id=None,
+    with_card_effects=False,
+):
     bus = CommandBus()
     card_contact_by_id = {c.card_id: c.contact_id for c in game_data.customer_cards}
     action_type_by_card_id = {c.card_id: c.action_type for c in game_data.customer_cards}
+    card_effect_by_id = (
+        {c.card_id: c.effect for c in game_data.customer_cards} if with_card_effects else None
+    )
     banco_symbols_by_card_id = {c.card_id: c.banco_symbols for c in game_data.customer_cards}
     poker_symbols_by_card_id = {c.card_id: c.poker_symbols for c in game_data.customer_cards}
     if banco_override:
@@ -52,10 +62,23 @@ def _bus(game_data, banco_override=None, poker_override=None, stonk_count_by_car
         card_contact_by_id=card_contact_by_id,
         action_type_by_card_id=action_type_by_card_id,
         stonk_count_by_card_id=stonk_count_by_card_id,
+        card_effect_by_id=card_effect_by_id,
     )
     turn_flow.register_handlers(
-        bus, card_contact_by_id=card_contact_by_id, stonk_count_by_card_id=stonk_count_by_card_id
+        bus,
+        card_contact_by_id=card_contact_by_id,
+        stonk_count_by_card_id=stonk_count_by_card_id,
+        action_type_by_card_id=action_type_by_card_id,
+        card_effect_by_id=card_effect_by_id,
     )
+    if with_card_effects:
+        customer_cards.register_handlers(
+            bus,
+            card_effect_by_id=card_effect_by_id,
+            action_type_by_card_id=action_type_by_card_id,
+            card_contact_by_id=card_contact_by_id,
+            stonk_count_by_card_id=stonk_count_by_card_id,
+        )
     return bus
 
 
@@ -497,6 +520,126 @@ def test_launching_poker_without_a_stonk_card_skips_marketing_as_before(game_dat
 
     assert isinstance(outcome, CommandSuccess), outcome
     assert outcome.state.active_step == ActiveStep.WAITING_FOR_MAIN_ACTION_TARGETS
+
+
+# --- Poker or Card Boost with the same action, never both (game designer, 2026-12-09) ---------
+
+
+def _boost_card_id(game_data, action_type: str) -> str:
+    return next(
+        c.card_id
+        for c in game_data.customer_cards
+        if c.contact_id != PRETI and c.action_type == action_type and c.effect is not None
+    )
+
+
+def _launch_command(state, player_id, card_id):
+    return LaunchPoker(
+        game_id=state.game_id,
+        player_id=player_id,
+        expected_revision=state.revision,
+        card_id=card_id,
+        send_gambler=False,
+    )
+
+
+def _pass_command(state, player_id):
+    return PassOptionalStep(
+        game_id=state.game_id, player_id=player_id, expected_revision=state.revision
+    )
+
+
+def test_launching_poker_rules_out_a_card_boost_for_the_same_action(game_data) -> None:
+    state, _ = _new_game(game_data)
+    player_id = state.current_player_id
+    player = find_player(state, player_id)
+    preti_card_id = _preti_card_id_for_action(game_data, "buy_dope")
+    boost_card_id = _boost_card_id(game_data, "buy_dope")
+    player.hand_card_ids = [preti_card_id, boost_card_id]
+    bus = _bus(game_data, with_card_effects=True)
+    _prepare_for_launch(game_data, state, player, preti_card_id)
+
+    outcome = bus.dispatch(state, _launch_command(state, player_id, preti_card_id))
+
+    assert isinstance(outcome, CommandSuccess), outcome
+    new_player = find_player(outcome.state, player_id)
+    assert new_player.poker_launched_this_action is True
+    assert outcome.state.active_step == ActiveStep.WAITING_FOR_MAIN_ACTION_TARGETS
+    assert boost_card_id in new_player.hand_card_ids  # still there, just not playable now
+
+
+def test_declining_the_poker_still_offers_the_card_boost(game_data) -> None:
+    state, _ = _new_game(game_data)
+    player_id = state.current_player_id
+    player = find_player(state, player_id)
+    preti_card_id = _preti_card_id_for_action(game_data, "buy_dope")
+    player.hand_card_ids = [preti_card_id, _boost_card_id(game_data, "buy_dope")]
+    bus = _bus(game_data, with_card_effects=True)
+    _prepare_for_launch(game_data, state, player, preti_card_id)
+
+    outcome = bus.dispatch(state, _pass_command(state, player_id))
+
+    assert isinstance(outcome, CommandSuccess), outcome
+    assert outcome.state.active_step == ActiveStep.WAITING_FOR_CARD_BOOST
+    assert find_player(outcome.state, player_id).poker_launched_this_action is False
+
+
+def test_poker_then_marketing_still_skips_the_card_boost(game_data) -> None:
+    """The exclusion holds past the Marketing offer in between, which used to chain on to it."""
+    state, _ = _new_game(game_data)
+    player_id = state.current_player_id
+    player = find_player(state, player_id)
+    preti_card_id = _preti_card_id_for_action(game_data, "buy_dope")
+    boost_card_id = _boost_card_id(game_data, "buy_dope")
+    player.hand_card_ids = [preti_card_id, boost_card_id]
+    bus = _bus(game_data, stonk_count_by_card_id={boost_card_id: 1}, with_card_effects=True)
+    _prepare_for_launch(game_data, state, player, preti_card_id)
+
+    launched = bus.dispatch(state, _launch_command(state, player_id, preti_card_id))
+    assert isinstance(launched, CommandSuccess), launched
+    assert launched.state.active_step == ActiveStep.WAITING_FOR_CARD_USAGE  # Marketing first
+
+    declined = bus.dispatch(launched.state, _pass_command(launched.state, player_id))
+
+    assert isinstance(declined, CommandSuccess), declined
+    assert declined.state.active_step == ActiveStep.WAITING_FOR_MAIN_ACTION_TARGETS
+
+
+def test_a_card_boost_command_is_rejected_after_a_poker_launch(game_data) -> None:
+    state, _ = _new_game(game_data)
+    player_id = state.current_player_id
+    player = find_player(state, player_id)
+    boost_card_id = _boost_card_id(game_data, "buy_dope")
+    player.hand_card_ids = [boost_card_id]
+    player.pending_action_type = "buy_dope"
+    player.card_boost_return_step = ActiveStep.WAITING_FOR_MAIN_ACTION_TARGETS
+    player.poker_launched_this_action = True
+    state.active_step = ActiveStep.WAITING_FOR_CARD_BOOST
+    bus = _bus(game_data, with_card_effects=True)
+
+    outcome = bus.dispatch(
+        state,
+        PlayCustomerCardBoost(
+            game_id=state.game_id,
+            player_id=player_id,
+            expected_revision=state.revision,
+            card_id=boost_card_id,
+        ),
+    )
+
+    assert isinstance(outcome, CommandFailure)
+    assert outcome.error.code == "card_boost_excluded_by_poker"
+    assert boost_card_id in find_player(state, player_id).hand_card_ids  # nothing was spent
+
+
+def test_the_poker_exclusion_ends_with_the_action(game_data) -> None:
+    state, _ = _new_game(game_data)
+    player = find_player(state, state.current_player_id)
+    player.poker_launched_this_action = True
+
+    turn_flow.finish_action_or_extra(state, player, [])
+
+    assert player.poker_launched_this_action is False
 
 
 # --- betting ---------------------------------------------------------------

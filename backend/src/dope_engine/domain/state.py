@@ -185,6 +185,11 @@ class PlayerState:
     # ends, without offering the Card Boost again.
     marketing_cards_played_this_action: int = 0
     marketing_after_boost: bool = False
+    # Game designer, 2026-12-09: a Poker launched with an action and a Card Boost for that same
+    # action exclude each other ("o gioca poker o gioca potenziamento azione, non entrambe"). Set
+    # by `rules/poker.py::_handle_launch_poker`, read by `rules/customer_cards.py` (no Card Boost
+    # is offered or accepted while it is set), reset with the other per-action markers.
+    poker_launched_this_action: bool = False
     # Remembers a "before" use's allocations so Manager-3
     # (`rules/skills.py::marketing_applies_both_timings`) can replay them
     # "after" automatically, without a second card. Cleared once

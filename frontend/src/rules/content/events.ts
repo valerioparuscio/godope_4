@@ -24,6 +24,7 @@ export const EVENTS_PAGES: RulePage[] = [
     ],
     attenzione: [
       "Si può lanciare UNA sola partita per round, condivisa da tutto il tavolo: se qualcuno l'ha già lanciata, nessun altro può farlo nello stesso round, nemmeno lui stesso.",
+      "Con la stessa azione lanci il Poker OPPURE giochi un potenziamento dell'azione, mai tutti e due. Il Marketing resta possibile.",
       'La partita si risolve SEMPRE alla fine del round in cui è stata lanciata, mai a fine turno.',
       "Chi ha già 3 Chip nel Covo può continuare a puntare prendendole da lì.",
     ],

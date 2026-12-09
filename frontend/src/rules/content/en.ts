@@ -30,7 +30,7 @@ export const RULE_PAGES_EN: Record<string, RulePageText> = {
     keywords: ['round', 'grit', 'action', 'extra action', 'link', 'discard'],
     cosaFai: [
       'Pick one of your 3 Grit markers (values 1, 2 and 3) and assign it to one of the 6 base actions.',
-      'If you want, play one or more cards to boost the chosen action or to do Marketing.',
+      'If you want, play cards with the chosen action: either a Poker (Gamble card) or a boost for the action, not both; then Marketing, if you buy or sell.',
       'Make up to as many pawns act as the marker’s value: each pawn that takes part performs a copy of the same action, from its own position.',
       'If you have a free Link, you can also spend an extra action, before or after the main action.',
       'Discard cards until you have at most 5 in hand.',
@@ -215,6 +215,7 @@ export const RULE_PAGES_EN: Record<string, RulePageText> = {
     ],
     attenzione: [
       'Only ONE match can be launched per round, shared by the whole table: if someone already launched it, nobody else can in the same round, not even they themselves.',
+      'With the same action you launch the Poker OR play a boost for the action, never both. Marketing is still possible.',
       'The match is ALWAYS resolved at the end of the round in which it was launched, never at the end of the turn.',
       'Whoever already has 3 Chips in their Base can keep betting by taking them from there.',
     ],

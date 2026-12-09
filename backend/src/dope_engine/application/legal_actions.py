@@ -2435,7 +2435,8 @@ def _card_boost_decision(
             payload={"card_id": card_id},
         )
         for card_id in player.hand_card_ids
-        if _eligible(card_id)
+        # A Poker launched with this action rules the boost out (game designer, 2026-12-09).
+        if not player.poker_launched_this_action and _eligible(card_id)
     )
     return PendingDecision(
         decision_id=decision_id,
