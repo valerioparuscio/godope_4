@@ -766,9 +766,12 @@ evolve ulteriormente.
   (`maneuver_requires_all_actions`):** ogni Cop o Fed manovrato **deve** fare
   tutte e tre le azioni (sposta, arresta, requisisci), nell'ordine che il
   giocatore preferisce, finché ciascuna è possibile (c'è un bersaglio, un
-  posto libero in Jail) e pagabile (1$ l'una). Non c'è più la fermata
-  volontaria: la decisione non è passabile finché resta un'azione; un'azione
-  impossibile si salta. È un esperimento: se non piace si spegne la chiave in
+  posto libero in Jail), 1$ l'una. **Non si manovra a pezzi:** per cominciare
+  servono in mano i soldi di tutto il pacchetto, 3$ per ogni ufficiale (3$,
+  6$ o 9$ per 1, 2 o 3 ufficiali; meno se uno sconto, come Politici-1, abbassa
+  il prezzo di un'azione) — con meno, quegli ufficiali non si possono
+  manovrare. Non c'è più la fermata volontaria: la decisione non è passabile
+  finché resta un'azione; un'azione impossibile si salta. È un esperimento: se non piace si spegne la chiave in
   `data_packs/easy_price/game_config.overrides.json` o si annulla il commit
   (`RULE_CHANGELOG.md` 2026-12-15). Letture aperte in `RULES_PENDING.md`.
 - Un Rat può manovrare Cops **e Feds** ovunque (**decisione 2026-11-25**,

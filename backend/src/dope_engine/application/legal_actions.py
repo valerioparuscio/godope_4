@@ -1313,8 +1313,9 @@ def _maneuver_officer_options(
 
     Cheapest-`grit_value` affordability is checked the same way as
     `_buy_dope_options`, using the guaranteed *minimum* cost per officer
-    (1 maneuver action, $1) — same reasoning as officers.py's own
-    upfront package check, since the real cost depends on however many
+    (1 maneuver action, $1; with the Easy Price test rule `maneuver_requires_all_actions`, the
+    whole package of three actions, $3 — `officers.maneuver_min_start_cost`) — same reasoning
+    as officers.py's own upfront package check, since the real cost depends on however many
     actions get chosen later. Same raw-candidate-vs-distinct-pawn
     tolerance as `_buy_dope_options`: a pawn eligible for several
     officers (e.g. a Rat) now contributes one raw candidate per officer,

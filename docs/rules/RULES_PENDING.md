@@ -61,8 +61,16 @@ servono i numeri/nomi/testi reali dal gioco fisico.
      Criminale del Quartiere del Cop, il Link più basso del Contact del Fed)
      se non c'è altro: l'ordine delle azioni (es. spostare prima il Cop) è
      l'unico modo di evitarlo;
-   - il costo minimo controllato all'inizio resta quello di una sola azione
-     (1$); chi non può permettersi le altre si ferma da solo.
+   - **soldi (correzione del game designer, stesso giorno):** si comincia solo
+     avendo in mano tutto il pacchetto, 3$ per ufficiale (3, 6, 9 per 1, 2, 3
+     ufficiali), «non puoi farne a pezzi». Lettura adottata: i 3$ sono per ogni
+     ufficiale scelto, non per ogni punto di Grinta (con Grinta 3 e 6$ si
+     manovrano due ufficiali), e valgono anche se non tutte e tre le azioni
+     sono poi possibili (nessuno sconto per un'azione senza bersaglio); uno
+     sconto (Politici-1) o una carta che rende gratis un'azione abbassa il
+     prezzo, e si richiede il prezzo dell'ordine più caro, così qualunque ordine
+     scelto si può finire. Se invece la Grinta dovesse obbligare a usare tutti
+     gli ufficiali, è un'altra modifica.
    Il tutorial (lezione Manovra) tiene la regola facoltativa finché la prova non
    è giudicata. Test: `tests/unit/test_maneuver_all_actions.py`.
 
