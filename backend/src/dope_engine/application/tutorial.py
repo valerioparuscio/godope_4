@@ -357,6 +357,10 @@ def _place_fed_in_a_spot(state: GameState) -> None:
 def build_maneuver_officer(state: GameState, game_data: GameData) -> None:
     player = _human(state)
     _ready_for_human(state)
+    # TEST (2026-12-15): the live Easy Price games make a maneuver take all three orders
+    # (`maneuver_requires_all_actions`); this lesson still teaches "up to 3, stop when you like"
+    # until the test is judged, so it keeps the optional rule.
+    state.configuration["maneuver_requires_all_actions"] = False
     _place_cop_next_to_the_human(state)
     _place_fed_in_a_spot(state)
     state.active_step = ActiveStep.WAITING_FOR_MAIN_ACTION_TARGETS

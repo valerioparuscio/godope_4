@@ -22,6 +22,11 @@ maneuver sub-flow can't be discarded and retried once underway without
 losing real progress) — actual cost may end up higher once each
 officer's actual action count is chosen.
 
+TEST (game designer, 2026-12-15, Easy Price only — `maneuver_requires_all_actions`, see
+`maneuver_requires_all_actions` below): each maneuvered officer must take *all three*
+sub-actions, as far as each is possible and affordable, in the order the player prefers; the
+voluntary stop is gone (the decision is not passable while an action remains).
+
 Buying an officer (§C6) is a simple one-shot package like Buy/Sell Dope.
 """
 
@@ -187,6 +192,16 @@ def has_any_maneuver_action_available(
         and bool(spot.sold_dope_tokens)
         and jail.has_free_confiscation_slot(state)
     )
+
+
+def maneuver_requires_all_actions(state: GameState) -> bool:
+    """TEST (game designer, 2026-12-15, Easy Price): a maneuvered officer must take all three
+    sub-actions (move / arrest / confiscate), in the order the player prefers, as far as each is
+    possible and affordable — no voluntary stop. Read with `.get` so another mode, or a game
+    created before the test, keeps the optional 1-3 actions. To end the test: set the key to
+    false (or delete it) in `data_packs/easy_price/game_config.overrides.json`, or revert the
+    commit that added it."""
+    return bool(state.configuration.get("maneuver_requires_all_actions"))
 
 
 def maneuver_action_cost(state: GameState, player: PlayerState, *, is_first_action: bool) -> int:
@@ -591,14 +606,17 @@ def _handle_choose_maneuver_action(
 
     progress = state.pending_maneuver
     if command.action == "skip":
-        if not progress.actions_taken:
+        all_required = maneuver_requires_all_actions(state)
+        if all_required or not progress.actions_taken:
             officer_for_skip = state.board.officers.get(progress.officer_id)
             skip_player = find_player(state, command.player_id)
             # Actions that cost more than the player has are as good as taken.
             unaffordable = [
                 a
                 for a in MANEUVER_ACTIONS
-                if maneuver_sub_action_cost(state, skip_player, a, is_first_action=True)
+                if maneuver_sub_action_cost(
+                    state, skip_player, a, is_first_action=not progress.actions_taken
+                )
                 > skip_player.money
             ]
             still_has_action = officer_for_skip is not None and (
@@ -609,6 +627,14 @@ def _handle_choose_maneuver_action(
                     skip_player,
                 )
             )
+            if still_has_action and all_required:
+                return CommandFailure(
+                    DomainError(
+                        code="maneuver_actions_required",
+                        message="Every possible maneuver action must be taken (TEST rule).",
+                        details={"actions_taken": list(progress.actions_taken)},
+                    )
+                )
             if still_has_action:
                 return CommandFailure(
                     DomainError(

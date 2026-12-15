@@ -44,6 +44,28 @@ servono i numeri/nomi/testi reali dal gioco fisico.
    nascosta per giocatore sulle Retate); tolta da `RULES_CANONICAL.md` §C6 e
    da `CLAUDE.md` §11.8. Vedi `RULE_CHANGELOG.md`, voce 2026-11-25.
 
+## Prove in corso (PROVISIONAL)
+
+1. **Manovra: tutte e tre le azioni obbligatorie — PROVA (game designer,
+   2026-12-15), solo Easy Price, chiave `maneuver_requires_all_actions`.**
+   Ogni Cop o Fed manovrato deve fare sposta / arresta / requisisci, nell'ordine
+   preferito, finché sono possibili e pagabili. Esperimento: da confermare o
+   annullare dopo qualche partita. Letture adottate, da confermare:
+   - vale per Cops **e** Feds (la richiesta diceva «cops», le tre azioni sono le
+     stesse per entrambi);
+   - il numero di ufficiali resta «fino al valore della Grinta» (il valore
+     della Grinta è un massimo, §B2): l'obbligo è per ogni ufficiale scelto, non
+     di sceglierne tanti quanto la Grinta;
+   - «se possibili» = c'è un bersaglio, un posto libero in Jail e 1$ per
+     pagarla; l'arresto può quindi toccare **anche una pedina propria** (un
+     Criminale del Quartiere del Cop, il Link più basso del Contact del Fed)
+     se non c'è altro: l'ordine delle azioni (es. spostare prima il Cop) è
+     l'unico modo di evitarlo;
+   - il costo minimo controllato all'inizio resta quello di una sola azione
+     (1$); chi non può permettersi le altre si ferma da solo.
+   Il tutorial (lezione Manovra) tiene la regola facoltativa finché la prova non
+   è giudicata. Test: `tests/unit/test_maneuver_all_actions.py`.
+
 ## Confermate/risolte dal game designer (2026-08-02)
 
 3. **Rimozione del Fed da uno Spot "senza Merci e senza Ganci" — RISOLTO,

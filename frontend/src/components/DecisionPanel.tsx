@@ -484,6 +484,7 @@ export function DecisionPanel({
     return (
       <div className="decision-panel decision-panel--quick">
         <h3>{t('decision.maneuver.question')}</h3>
+        {decision.context?.all_required === true && <p>{t('decision.maneuver.allRequired')}</p>}
         <div className="decision-panel__quick-buttons">
           {(['move', 'arrest', 'confiscate'] as const)
             .filter((action) => groups[action].length > 0)

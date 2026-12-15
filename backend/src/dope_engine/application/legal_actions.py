@@ -1633,12 +1633,16 @@ def _maneuver_action_decision(state: GameState, decision_id: DecisionId) -> Pend
     # with 0 actions_taken so far, so this never becomes an impossible
     # min_selections=1/max_selections=0 decision (CLAUDE.md section 17.3:
     # never a decision without options and without the ability to pass).
-    can_pass = bool(progress.actions_taken) or not options
+    # TEST (game designer, 2026-12-15, Easy Price): with `maneuver_requires_all_actions` the stop
+    # is not offered while any action is still possible and affordable — only the order is free.
+    all_required = officers.maneuver_requires_all_actions(state)
+    can_pass = (bool(progress.actions_taken) and not all_required) or not options
     return PendingDecision(
         decision_id=decision_id,
         player_id=progress.player_id,
         decision_type="maneuver_action",
         prompt_key="decision.maneuver_action.prompt",
+        context={"all_required": True} if all_required else {},
         options=tuple(options),
         min_selections=0 if can_pass else 1,
         max_selections=1 if options else 0,

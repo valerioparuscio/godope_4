@@ -25,6 +25,10 @@ export const decisionTexts = defineTexts({
 
   // Manipulating Cops and Feds
   'decision.maneuver.question': { it: "Che azione fa l'ufficiale manovrato?", en: 'What does the manipulated officer do?' },
+  'decision.maneuver.allRequired': {
+    it: 'Le azioni possibili sono obbligatorie, tutte e tre: scegli in che ordine farle.',
+    en: 'Every possible action is mandatory, all three: choose the order.',
+  },
   'decision.maneuver.move': { it: 'Sposta', en: 'Move' },
   'decision.maneuver.arrest': { it: 'Arresta', en: 'Arrest' },
   'decision.maneuver.confiscate': { it: 'Requisisci', en: 'Confiscate' },
