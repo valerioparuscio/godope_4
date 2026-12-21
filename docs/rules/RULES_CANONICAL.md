@@ -762,18 +762,14 @@ evolve ulteriormente.
   (da 1 a 3, mai la stessa due volte) e fermandosi quando vuole — stesso
   costo per Cops e Feds. **Decisione (2026-08-15)**, sostituisce il costo
   fisso $2/$3 per esattamente 2 azioni: vedi `RULE_CHANGELOG.md`.
-- **PROVA (PROVISIONAL, 2026-12-15), solo Easy Price
-  (`maneuver_requires_all_actions`):** ogni Cop o Fed manovrato **deve** fare
-  tutte e tre le azioni (sposta, arresta, requisisci), nell'ordine che il
-  giocatore preferisce, finché ciascuna è possibile (c'è un bersaglio, un
-  posto libero in Jail), 1$ l'una. **Non si manovra a pezzi:** per cominciare
-  servono in mano i soldi di tutto il pacchetto, 3$ per ogni ufficiale (3$,
-  6$ o 9$ per 1, 2 o 3 ufficiali; meno se uno sconto, come Politici-1, abbassa
-  il prezzo di un'azione) — con meno, quegli ufficiali non si possono
-  manovrare. Non c'è più la fermata volontaria: la decisione non è passabile
-  finché resta un'azione; un'azione impossibile si salta. È un esperimento: se non piace si spegne la chiave in
-  `data_packs/easy_price/game_config.overrides.json` o si annulla il commit
-  (`RULE_CHANGELOG.md` 2026-12-15). Letture aperte in `RULES_PENDING.md`.
+- **Prova «tre azioni obbligatorie» (2026-12-15) — SPENTA il 2026-12-21:** per
+  una settimana, solo in Easy Price, ogni Cop o Fed manovrato doveva fare tutte
+  e tre le azioni (sposta, arresta, requisisci) e la Manovra si cominciava solo
+  con 3$ per ufficiale in mano (`maneuver_requires_all_actions`). Il game
+  designer l'ha fatta spegnere: vale di nuovo la regola qui sopra (1$ per
+  azione, da 1 a 3, fermandosi quando si vuole). L'interruttore e il codice
+  restano, chiave a `false` in `data_packs/easy_price/game_config.overrides.json`,
+  per una eventuale riprova; dettagli in `RULE_CHANGELOG.md`.
 - Un Rat può manovrare Cops **e Feds** ovunque (**decisione 2026-11-25**,
   prima solo i Cops): solo Quartieri scoperti per i Cops, qualunque Punto di
   Vendita per i Feds. Criminale e Link restano legati alla presenza: un

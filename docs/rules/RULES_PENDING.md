@@ -47,10 +47,12 @@ servono i numeri/nomi/testi reali dal gioco fisico.
 ## Prove in corso (PROVISIONAL)
 
 1. **Manovra: tutte e tre le azioni obbligatorie — PROVA (game designer,
-   2026-12-15), solo Easy Price, chiave `maneuver_requires_all_actions`.**
-   Ogni Cop o Fed manovrato deve fare sposta / arresta / requisisci, nell'ordine
-   preferito, finché sono possibili e pagabili. Esperimento: da confermare o
-   annullare dopo qualche partita. Letture adottate, da confermare:
+   2026-12-15), solo Easy Price, chiave `maneuver_requires_all_actions`.
+   SPENTA il 2026-12-21 su richiesta del game designer (chiave a `false`):
+   nessuna prova è attiva ora; questa voce resta solo per una eventuale
+   riprova.** Ogni Cop o Fed manovrato doveva fare sposta / arresta /
+   requisisci, nell'ordine preferito, finché possibili e pagabili. Letture
+   adottate, da confermare se si riprova:
    - vale per Cops **e** Feds (la richiesta diceva «cops», le tre azioni sono le
      stesse per entrambi);
    - il numero di ufficiali resta «fino al valore della Grinta» (il valore

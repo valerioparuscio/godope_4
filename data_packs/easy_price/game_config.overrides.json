@@ -7,5 +7,5 @@
   "poker_win_cash_per_chip": 2,
   "brawl_reward_mode": "steal_card",
   "brawl_cop_arrests_losers": true,
-  "maneuver_requires_all_actions": true
+  "maneuver_requires_all_actions": false
 }
