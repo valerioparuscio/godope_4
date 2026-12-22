@@ -852,12 +852,25 @@ punti delle Chip.
   meno Pistole, il giocatore che ha provocato la Rissa, il primo giocatore,
   o seguenti.
 - In caso di pareggio per determinare lo sconfitto, perdono tutti.
-- Il vincitore:
-  - ruba 2 dollari o 1 carta ad ogni sconfitto;
+- Il vincitore (regola in vigore: Easy Price, l'unica modalità che si avvia
+  dalla schermata iniziale; dettagli in `docs/variants/EASY_PRICE.md` §6):
+  - ruba 1 carta (a caso, dalla mano) ad ogni sconfitto; le carte con premio
+    extra (SHAKE DOWN, TAKE THE POT, SPOILS) lo sommano al furto;
   - può mandare un suo Criminale dal Quartiere sul primo Link del Cliente;
   - manda il Criminale sconfitto in un Quartiere inesplorato (si prende la
     relativa carta), se c'è, o nel Covo.
 - Dopo una rissa un Cops entra in gioco nel Quartiere.
+
+**Storico, NON in vigore (2026-12-21, richiesta del game designer):** le
+vecchie regole della Rissa restano scritte qui solo come memoria. Non sono
+nel gioco e non vanno riproposte nei testi mostrati ai giocatori:
+- il vincitore ruba «2 dollari o 1 carta» a ogni sconfitto, scegliendo per
+  ciascuno (fino al 2026-10-20; il motore conserva la scelta solo per le
+  modalità Big e Small, non raggiungibili dal gioco);
+- le Pistole di una carta si assegnano «a sé o a un altro partecipante»
+  (fino al 2026-09-25; nel motore non esiste più il comando
+  `AssignBrawlGuns`);
+- la Forza può scendere sotto zero (conseguenza dell'assegnazione ad altri).
 
 **Decisione (2026-12-08), solo Easy Price (`brawl_cop_arrests_losers`):** se nel Quartiere
 della Rissa c'è già un Cop, i Criminali sconfitti **non** vanno in un Quartiere inesplorato:
@@ -889,9 +902,10 @@ scatenerebbe: un piazzamento che porterebbe un Quartiere a quel conteggio
   Pistole della carta coperta rivelata da un partecipante andavano a un
   solo bersaglio (sé stesso o un altro singolo partecipante), non
   potevano essere distribuite su più bersagli dalla stessa carta.
-- **Ricompensa del vincitore:** la scelta fra 2 dollari o 1 carta è presa
-  indipendentemente per ciascuno sconfitto (non un'unica scelta valida
-  per tutti gli sconfitti).
+- **Ricompensa del vincitore — storico, non in vigore (superata in Easy
+  Price dal 2026-10-20, vedi sopra):** la scelta fra 2 dollari o 1 carta è
+  presa indipendentemente per ciascuno sconfitto (non un'unica scelta
+  valida per tutti gli sconfitti).
 - **Quartiere inesplorato di destinazione:** se disponibile più di un
   Quartiere inesplorato adiacente/raggiungibile, sceglie il vincitore.
 - **Tie-break finale (vincitore):** "il primo giocatore, o seguenti"

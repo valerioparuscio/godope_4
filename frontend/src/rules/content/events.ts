@@ -39,9 +39,9 @@ export const EVENTS_PAGES: RulePage[] = [
     keywords: ['rissa', 'pistole', 'brawl', 'forza', 'combattimento'],
     cosaSuccede: [
       'Partecipa chi ha almeno un Criminale fisicamente nel Quartiere; i Link del Contact si sommano alla forza di chi già partecipa.',
-      'A turno, i partecipanti giocano una carta coperta con delle Pistole, poi le rivelano assegnandole a sé o a un altro.',
-      'Si somma Criminali + Link + Pistole (può scendere sotto zero): il totale più alto vince, il più basso perde.',
-      'Il vincitore ruba 2 dollari o 1 carta a ogni sconfitto, può far evolvere un suo Criminale in Link, e manda via un Criminale di ogni sconfitto.',
+      'A turno, i partecipanti giocano una carta coperta con delle Pistole; poi le carte si scoprono tutte insieme e le Pistole contano sempre per chi ha giocato la carta.',
+      'Si somma Criminali + Link + Pistole: il totale più alto vince, il più basso perde.',
+      'Il vincitore ruba 1 carta (a caso, dalla mano) a ogni sconfitto, può far evolvere un suo Criminale in Link, e manda via un Criminale di ogni sconfitto.',
       'Dopo la Rissa entra un Cop nel Quartiere.',
     ],
     attenzione: [

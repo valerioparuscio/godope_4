@@ -3330,3 +3330,10 @@ Richiesta del game designer (chat, 2026-12-21): «spegnimi la regola delle tre s
 - Partite già create con la chiave a `true` (create prima del deploy) la tengono finché non finiscono: la configurazione si copia alla creazione. Un salvataggio vecchio senza chiave non cambia.
 - Tutorial, regolamento PDF e schede non erano stati toccati e non servono modifiche.
 Impatto: solo dati e testi; nessun cambiamento di codice né di API. Test: la suite non cambia (i test della prova accendono la chiave da sé); una nuova partita Easy Price ha la regola spenta (costo di avvio 1$).
+
+## 2026-12-21 — Rissa: le vecchie regole (Pistole «a sé o ad altri», «2 dollari o 1 carta») restano solo come storico
+Richiesta del game designer (chat, 2026-12-21): «rimuoverei del tutto il riferimento alla vecchia regola assegna pistole a sé o ad altri, e ruba 2 dollari. tienili solo come memoria storica ma non implementata». Nessuna regola cambia: i testi erano rimasti indietro rispetto a decisioni già prese.
+- Pagina «Rissa» del regolamento in app (italiano e inglese): le Pistole si scoprono insieme e contano sempre per chi ha giocato la carta (decisione 2026-09-25); la Forza è Criminali + Link + Pistole senza il «può scendere sotto zero»; il vincitore ruba 1 carta (a caso, dalla mano) a ogni sconfitto (Easy Price, decisione 2026-10-20) invece di «2 dollari o 1 carta».
+- `RULES_CANONICAL.md` §D1: la lista «Il vincitore» descrive la regola in vigore; le tre vecchie regole (2$ o 1 carta, Pistole a sé o ad altri, Forza sotto zero) stanno in un blocco «Storico, NON in vigore»; la voce del 2026-08-01 sulla ricompensa è marcata come superata. `CLAUDE.md` §11.9: passo 5 e 6 allineati («Guns nette» e «assegnazioni nascoste» tolti).
+- Non toccato di proposito: la scelta «2$ o 1 carta» resta nel motore solo per le modalità Big e Small (`brawl_reward_mode` assente), che la schermata iniziale non offre; toglierla dal codice cambierebbe i salvataggi vecchi in quelle modalità. Il comando `AssignBrawlGuns` non esiste più dal 2026-09-25.
+Impatto: solo testi e documenti; nessun cambiamento di codice, API o salvataggi.

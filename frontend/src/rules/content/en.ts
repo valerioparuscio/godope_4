@@ -228,9 +228,9 @@ export const RULE_PAGES_EN: Record<string, RulePageText> = {
     keywords: ['brawl', 'guns', 'force', 'fight'],
     cosaSuccede: [
       'Whoever has at least one Criminal physically in the Hood takes part; the Contact’s Links add to the force of whoever already takes part.',
-      'In turn, the participants play a face-down card with Guns, then reveal them, assigning them to themselves or to someone else.',
-      'Criminals + Links + Guns are added up (it can drop below zero): the highest total wins, the lowest loses.',
-      'The winner steals 2 dollars or 1 card from each loser, can evolve one of their Criminals into a Link, and sends away one Criminal of each loser.',
+      'In turn, the participants play a face-down card with Guns; then all the cards are revealed together and the Guns always count for whoever played the card.',
+      'Criminals + Links + Guns are added up: the highest total wins, the lowest loses.',
+      'The winner steals 1 card (at random, from the hand) from each loser, can evolve one of their Criminals into a Link, and sends away one Criminal of each loser.',
       'After the Brawl a Cop enters the Hood.',
     ],
     attenzione: [

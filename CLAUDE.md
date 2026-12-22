@@ -761,13 +761,13 @@ La Rissa deve essere una sotto-macchina a stati:
 2. ordine di dichiarazione a partire dal giocatore alla sinistra dell'innescatore;
 3. eventuale carta coperta;
 4. rivelazione;
-5. assegnazione delle Guns a sé o a un altro partecipante;
-6. calcolo forza: Criminals + Links + Guns nette;
+5. le Guns di ogni carta rivelata contano sempre per chi l'ha giocata (decisione 2026-09-25: la vecchia assegnazione a sé o a un altro partecipante non esiste più);
+6. calcolo forza: Criminals + Links + Guns;
 7. determinazione vincitore e sconfitto/i;
 8. scelta ricompensa/conseguenza;
 9. ingresso di un Cop nel Hood.
 
-Le carte e le assegnazioni nascoste non devono essere visibili agli altri controller prima della rivelazione.
+Le carte coperte non devono essere visibili agli altri controller prima della rivelazione.
 
 Registrare negli eventi sia il dato pubblico sia, nel log autoritativo, il riferimento completo necessario al replay.
 
