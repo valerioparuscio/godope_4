@@ -762,14 +762,14 @@ evolve ulteriormente.
   (da 1 a 3, mai la stessa due volte) e fermandosi quando vuole — stesso
   costo per Cops e Feds. **Decisione (2026-08-15)**, sostituisce il costo
   fisso $2/$3 per esattamente 2 azioni: vedi `RULE_CHANGELOG.md`.
-- **Prova «tre azioni obbligatorie» (2026-12-15) — SPENTA il 2026-12-21:** per
-  una settimana, solo in Easy Price, ogni Cop o Fed manovrato doveva fare tutte
-  e tre le azioni (sposta, arresta, requisisci) e la Manovra si cominciava solo
-  con 3$ per ufficiale in mano (`maneuver_requires_all_actions`). Il game
-  designer l'ha fatta spegnere: vale di nuovo la regola qui sopra (1$ per
-  azione, da 1 a 3, fermandosi quando si vuole). L'interruttore e il codice
-  restano, chiave a `false` in `data_packs/easy_price/game_config.overrides.json`,
-  per una eventuale riprova; dettagli in `RULE_CHANGELOG.md`.
+- **Storico, NON in vigore (2026-12-30) — prova «tre azioni obbligatorie»:** per
+  una settimana (2026-12-15 / 2026-12-21), solo in Easy Price, ogni Cop o Fed
+  manovrato doveva fare tutte e tre le azioni (sposta, arresta, requisisci) e la
+  Manovra si cominciava solo con 3$ per ufficiale in mano. Spenta il 2026-12-21
+  e **rimossa del tutto il 2026-12-30** su richiesta del game designer: nel
+  motore non esiste più (né chiave né codice). Vale solo la regola qui sopra:
+  1$ per azione, per ogni punto di Grinta il giocatore decide se farne da 1 a 3
+  fermandosi quando vuole; dettagli in `RULE_CHANGELOG.md`.
 - Un Rat può manovrare Cops **e Feds** ovunque (**decisione 2026-11-25**,
   prima solo i Cops): solo Quartieri scoperti per i Cops, qualunque Punto di
   Vendita per i Feds. Criminale e Link restano legati alla presenza: un

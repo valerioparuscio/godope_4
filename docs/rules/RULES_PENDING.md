@@ -46,35 +46,11 @@ servono i numeri/nomi/testi reali dal gioco fisico.
 
 ## Prove in corso (PROVISIONAL)
 
-1. **Manovra: tutte e tre le azioni obbligatorie — PROVA (game designer,
-   2026-12-15), solo Easy Price, chiave `maneuver_requires_all_actions`.
-   SPENTA il 2026-12-21 su richiesta del game designer (chiave a `false`):
-   nessuna prova è attiva ora; questa voce resta solo per una eventuale
-   riprova.** Ogni Cop o Fed manovrato doveva fare sposta / arresta /
-   requisisci, nell'ordine preferito, finché possibili e pagabili. Letture
-   adottate, da confermare se si riprova:
-   - vale per Cops **e** Feds (la richiesta diceva «cops», le tre azioni sono le
-     stesse per entrambi);
-   - il numero di ufficiali resta «fino al valore della Grinta» (il valore
-     della Grinta è un massimo, §B2): l'obbligo è per ogni ufficiale scelto, non
-     di sceglierne tanti quanto la Grinta;
-   - «se possibili» = c'è un bersaglio, un posto libero in Jail e 1$ per
-     pagarla; l'arresto può quindi toccare **anche una pedina propria** (un
-     Criminale del Quartiere del Cop, il Link più basso del Contact del Fed)
-     se non c'è altro: l'ordine delle azioni (es. spostare prima il Cop) è
-     l'unico modo di evitarlo;
-   - **soldi (correzione del game designer, stesso giorno):** si comincia solo
-     avendo in mano tutto il pacchetto, 3$ per ufficiale (3, 6, 9 per 1, 2, 3
-     ufficiali), «non puoi farne a pezzi». Lettura adottata: i 3$ sono per ogni
-     ufficiale scelto, non per ogni punto di Grinta (con Grinta 3 e 6$ si
-     manovrano due ufficiali), e valgono anche se non tutte e tre le azioni
-     sono poi possibili (nessuno sconto per un'azione senza bersaglio); uno
-     sconto (Politici-1) o una carta che rende gratis un'azione abbassa il
-     prezzo, e si richiede il prezzo dell'ordine più caro, così qualunque ordine
-     scelto si può finire. Se invece la Grinta dovesse obbligare a usare tutti
-     gli ufficiali, è un'altra modifica.
-   Il tutorial (lezione Manovra) tiene la regola facoltativa finché la prova non
-   è giudicata. Test: `tests/unit/test_maneuver_all_actions.py`.
+Nessuna prova attiva. L'ultima (Manovra con tutte e tre le azioni obbligatorie,
+2026-12-15, solo Easy Price) è stata spenta il 2026-12-21 e **rimossa del tutto dal
+motore il 2026-12-30** su richiesta del game designer: vale la regola di §C5
+(1$ per azione, da 1 a 3 per ufficiale, ci si ferma quando si vuole). Le letture
+adottate durante la prova e i dettagli stanno in `RULE_CHANGELOG.md`.
 
 ## Confermate/risolte dal game designer (2026-08-02)
 

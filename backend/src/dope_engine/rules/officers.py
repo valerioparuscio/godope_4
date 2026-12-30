@@ -22,20 +22,10 @@ maneuver sub-flow can't be discarded and retried once underway without
 losing real progress) — actual cost may end up higher once each
 officer's actual action count is chosen.
 
-TEST (game designer, 2026-12-15, Easy Price only — `maneuver_requires_all_actions`, see
-`maneuver_requires_all_actions` below): each maneuvered officer must take *all three*
-sub-actions, as far as each is possible and affordable, in the order the player prefers; the
-voluntary stop is gone (the decision is not passable while an action remains). And no
-maneuver in pieces (game designer, same day): it is only started with the whole package in
-hand — $3 per officer, so 3, 6 or 9 for 1, 2 or 3 officers (`maneuver_full_package_cost`;
-less with a discount) — which also keeps the money-ran-out stop below from ever biting.
-
 Buying an officer (§C6) is a simple one-shot package like Buy/Sell Dope.
 """
 
 from __future__ import annotations
-
-from itertools import permutations
 
 from dope_engine.application.command_bus import (
     CommandBus,
@@ -199,16 +189,6 @@ def has_any_maneuver_action_available(
     )
 
 
-def maneuver_requires_all_actions(state: GameState) -> bool:
-    """TEST (game designer, 2026-12-15, Easy Price): a maneuvered officer must take all three
-    sub-actions (move / arrest / confiscate), in the order the player prefers, as far as each is
-    possible and affordable — no voluntary stop. Read with `.get` so another mode, or a game
-    created before the test, keeps the optional 1-3 actions. To end the test: set the key to
-    false (or delete it) in `data_packs/easy_price/game_config.overrides.json`, or revert the
-    commit that added it."""
-    return bool(state.configuration.get("maneuver_requires_all_actions"))
-
-
 def maneuver_action_cost(state: GameState, player: PlayerState, *, is_first_action: bool) -> int:
     """$1 per maneuver sub-action (move/arrest/confiscate), same for
     Cop and Fed — decision (2026-08-15), see module docstring.
@@ -236,27 +216,8 @@ def maneuver_sub_action_cost(
     return maneuver_action_cost(state, player, is_first_action=is_first_action)
 
 
-def maneuver_full_package_cost(state: GameState, player: PlayerState) -> int:
-    """TEST rule: what a maneuvered officer costs in all, its three sub-actions together — $3
-    normally (3 × $1), less with Politici-1's discount on the first one or a card that makes an
-    action free. The most expensive order is taken, so the player can finish whichever order
-    they choose: with `maneuver_requires_all_actions` a maneuver is only started with that much
-    in hand ("devi avere almeno 3, 6, 9 [per 1, 2, 3 ufficiali], non puoi farne a pezzi",
-    game designer, 2026-12-15)."""
-    return max(
-        sum(
-            maneuver_sub_action_cost(state, player, action, is_first_action=index == 0)
-            for index, action in enumerate(order)
-        )
-        for order in permutations(MANEUVER_ACTIONS)
-    )
-
-
 def maneuver_min_start_cost(state: GameState, player: PlayerState) -> int:
-    """What starting a maneuver must at least afford: its cheapest possible first action, or —
-    with `maneuver_requires_all_actions` — all three actions (`maneuver_full_package_cost`)."""
-    if maneuver_requires_all_actions(state):
-        return maneuver_full_package_cost(state, player)
+    """What starting a maneuver must at least afford (its cheapest possible first action)."""
     boost = player.active_card_boost
     if boost is not None and boost["type"] in FREE_ACTION_BY_BOOST:
         return 0
@@ -414,11 +375,7 @@ def _start_maneuver(
     if player.money < action_cost:
         return DomainError(
             code="insufficient_funds",
-            message=(
-                f"A maneuver needs ${action_cost} in hand for all three actions."
-                if maneuver_requires_all_actions(state)
-                else f"Maneuvering costs ${action_cost} per action."
-            ),
+            message=f"Maneuvering costs ${action_cost} per action.",
             details={"required": action_cost, "available": player.money},
         )
 
@@ -575,8 +532,7 @@ def _handle_maneuver_officer(
     # maneuver_action_cost), so only the guaranteed *minimum* (1
     # action per officer targeted, each that officer's own first) is
     # checked upfront; each action's own affordability is re-checked
-    # as it's taken. With `maneuver_requires_all_actions` the "minimum" is the whole package of
-    # three actions per officer, so 3, 6 or 9 dollars for 1, 2 or 3 officers: no maneuver in pieces.
+    # as it's taken.
     min_total_cost = maneuver_min_start_cost(state, player) * len(command.maneuvers)
     if player.money < min_total_cost:
         return CommandFailure(
@@ -635,17 +591,14 @@ def _handle_choose_maneuver_action(
 
     progress = state.pending_maneuver
     if command.action == "skip":
-        all_required = maneuver_requires_all_actions(state)
-        if all_required or not progress.actions_taken:
+        if not progress.actions_taken:
             officer_for_skip = state.board.officers.get(progress.officer_id)
             skip_player = find_player(state, command.player_id)
             # Actions that cost more than the player has are as good as taken.
             unaffordable = [
                 a
                 for a in MANEUVER_ACTIONS
-                if maneuver_sub_action_cost(
-                    state, skip_player, a, is_first_action=not progress.actions_taken
-                )
+                if maneuver_sub_action_cost(state, skip_player, a, is_first_action=True)
                 > skip_player.money
             ]
             still_has_action = officer_for_skip is not None and (
@@ -656,14 +609,6 @@ def _handle_choose_maneuver_action(
                     skip_player,
                 )
             )
-            if still_has_action and all_required:
-                return CommandFailure(
-                    DomainError(
-                        code="maneuver_actions_required",
-                        message="Every possible maneuver action must be taken (TEST rule).",
-                        details={"actions_taken": list(progress.actions_taken)},
-                    )
-                )
             if still_has_action:
                 return CommandFailure(
                     DomainError(
