@@ -52,3 +52,6 @@ frontend/src/assets/raid/en/*.png
 
 # Zip backups of art (kept locally only)
 frontend/src/assets/**/*.zip
+
+# Playtest data exported from Supabase (player nicknames, every engine event): local only
+data/supabase_copy/
