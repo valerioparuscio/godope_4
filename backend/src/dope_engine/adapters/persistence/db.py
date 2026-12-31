@@ -64,6 +64,7 @@ from typing import Any
 from psycopg.types.json import Jsonb
 
 from dope_engine.bots.random_legal import RandomLegalBot
+from dope_engine.domain.enums import GameStatus
 from dope_engine.domain.events import DomainEvent, JobBonusClaimed, JobCompleted
 from dope_engine.domain.ids import PlayerId
 from dope_engine.domain.state import GameState
@@ -366,6 +367,85 @@ class TelemetryDb:
             ),
         )
 
+    def record_rewind(self, state: GameState) -> None:
+        """The game went back to `state` ("Annulla", `/undo`; 2026-12-31): whatever was recorded
+        after it never happened any more, so it is taken out — otherwise the replayed action is
+        recorded a second time and the analysis sees Jobs completed twice, events with the
+        same revision, a finished game that is not finished.
+
+        Everything in `game_events` with a revision above `state.revision` goes. The Job rows
+        follow, newest event first: a claimed reward that was undone is emptied again (the Job
+        goes back to waiting for its column), a completion that was undone loses its row, so
+        that `ordinal` stays 1, 2, 3... for the player. A game that had already finished and is
+        no longer finished is reopened: the final scores are cleared until it ends again."""
+        game_id = str(state.game_id)
+        seat_by_player_id = {p.player_id: p.seat_index for p in state.players}
+        try:
+            with self._pool.connection() as conn, conn.cursor() as cur:
+                cur.execute(
+                    """
+                    DELETE FROM game_events
+                     WHERE game_id = %s AND (payload->>'revision')::int > %s
+                    RETURNING id, event_type, payload
+                    """,
+                    (game_id, state.revision),
+                )
+                undone = sorted(cur.fetchall(), key=lambda row: row[0], reverse=True)
+                if self._own_tables:
+                    for _, event_type, payload in undone:
+                        seat = seat_by_player_id.get(payload.get("player_id"))
+                        if seat is None:
+                            continue
+                        if event_type == JobBonusClaimed.__name__:
+                            cur.execute(
+                                """
+                                UPDATE game_job_completions
+                                   SET bonus_column_index = NULL, bonus_type = NULL,
+                                       bonus_contact_id = NULL, bonus_skill_id = NULL,
+                                       bonus_claimed_at = NULL
+                                 WHERE id = (SELECT id FROM game_job_completions
+                                              WHERE game_id = %s AND seat = %s AND job_id = %s
+                                                AND bonus_claimed_at IS NOT NULL
+                                              ORDER BY id DESC LIMIT 1)
+                                """,
+                                (game_id, seat, payload["job_id"]),
+                            )
+                        elif event_type == JobCompleted.__name__:
+                            cur.execute(
+                                """
+                                DELETE FROM game_job_completions
+                                 WHERE id = (SELECT id FROM game_job_completions
+                                              WHERE game_id = %s AND seat = %s AND job_id = %s
+                                              ORDER BY id DESC LIMIT 1)
+                                """,
+                                (game_id, seat, payload["job_id"]),
+                            )
+                if state.status != GameStatus.FINISHED:
+                    cur.execute(
+                        """
+                        UPDATE games
+                           SET status = %s, ended_at = NULL, winner_seat = NULL, total_turns = NULL
+                         WHERE id = %s AND ended_at IS NOT NULL
+                        """,
+                        (state.status.value, game_id),
+                    )
+                    if cur.rowcount:
+                        cur.execute(
+                            """
+                            UPDATE game_players
+                               SET final_money = NULL, winner = NULL,
+                                   money_track_position_points = NULL,
+                                   clean_reputation_points = NULL,
+                                   stained_reputation_points = NULL,
+                                   contact_majority_points = NULL, base_chip_points = NULL,
+                                   skill_points = NULL, total_points = NULL
+                             WHERE game_id = %s
+                            """,
+                            (game_id,),
+                        )
+        except Exception:
+            logger.exception("Persistence: failed to record an undo for %s.", state.game_id)
+
     def record_game_finished(self, state: GameState) -> None:
         """Called once the game's own `status` first becomes FINISHED —
         updates the `games` row (ended_at/winner_seat/total_turns) and every
@@ -520,6 +600,11 @@ def record_events(state: GameState, events: Iterable[DomainEvent]) -> None:
 def record_game_finished(state: GameState) -> None:
     if _db is not None:
         _db.record_game_finished(state)
+
+
+def record_rewind(state: GameState) -> None:
+    if _db is not None:
+        _db.record_rewind(state)
 
 
 def fetch_leaderboard(limit: int = 10) -> list[dict[str, Any]]:

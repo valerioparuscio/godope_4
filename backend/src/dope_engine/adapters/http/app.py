@@ -826,6 +826,10 @@ def undo_last_command(game_id: str, player_id: str) -> CommandResultResponse:
     if not stack:
         _undo_snapshots.pop(game_id, None)
     _games[game_id] = restored_state
+    if game_id in _recorded_game_ids:
+        # The undone command's events are already in the database: take them out, or the action
+        # played again would be recorded twice (docs/architecture/telemetry.md).
+        db.record_rewind(restored_state)
 
     view = _service_for(restored_state).view_for(restored_state, PlayerId(player_id))
     return CommandResultResponse(

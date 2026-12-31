@@ -80,6 +80,28 @@ Gli eventi si registrano **così come li produce il motore**, senza il filtro pe
 carte pescate e scartate. È un archivio privato del proprietario del database, mai esposto da nessuna rotta (la classifica
 legge solo nickname e punti); non va incollato in log o in luoghi leggibili dai giocatori.
 
+## Annulla (solo l'umano in solitaria)
+
+Nella partita **solo** il pulsante "Annulla" riporta lo stato a prima dell'ultimo comando (`POST /api/v1/games/{id}/undo`),
+ma gli eventi di quel comando erano già nel database. Dal 2026-12-31 `db.record_rewind(stato_ripristinato)` li toglie:
+
+- cancella da `game_events` gli eventi con `payload->>'revision'` **maggiore** della revisione dello stato ripristinato (ogni
+  evento porta la `revision` del comando che l'ha prodotto);
+- per un `JobCompleted` annullato cancella la riga più recente di `game_job_completions` di quel Job per quel posto; per un
+  `JobBonusClaimed` annullato svuota le colonne `bonus_*` della stessa riga (il Job resta completato, la ricompensa torna da
+  scegliere);
+- se la mossa annullata aveva chiuso la partita, la riapre: `games` torna senza `ended_at`, `winner_seat` e `total_turns`,
+  e i campi finali di `game_players` tornano vuoti (si riscrivono quando la partita finisce di nuovo).
+
+Giocando di nuovo la stessa azione, i suoi eventi si registrano una volta sola. Vale solo per le partite registrate e come ogni
+altra scrittura non fa mai fallire la richiesta. Il multiplayer non ha "Annulla" e non passa da qui.
+
+**Dati precedenti al 2026-12-31**: gli eventi delle azioni annullate sono rimasti nelle tabelle (circa 0,8% delle righe di
+`game_events`; nell'86% delle partite finite almeno un annullamento, mediana 2) e un Job rigiocato dopo un annullamento
+compare due volte in `game_job_completions`. Non sono stati ripuliti. Per analizzarli: tenere l'**ultimo** completamento per
+`(game_id, seat, job_id)`. Per riconoscere un evento annullato vale la coppia `(event_id, revision)`, non il solo `event_id`:
+il motore ogni tanto riusa lo stesso numero con revisioni diverse (es. `TurnStarted` e `GritActionChosen`).
+
 ## Classifica
 
 `GET /api/v1/leaderboard` mostra le partite **solo** (`mode = 'solo'`); una partita senza riga in `game_info` (tutte quelle

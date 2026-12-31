@@ -10,6 +10,7 @@ to a throwaway database (these tests empty the telemetry tables of it), for exam
 
 from __future__ import annotations
 
+import copy
 import logging
 import os
 import threading
@@ -250,6 +251,84 @@ def test_solo_games_of_the_recorded_rulesets_are_recorded_and_the_others_are_not
     assert sent == {easy, standard} and simple not in sent
 
 
+def test_undo_tells_the_recorder_only_for_the_games_it_records(monkeypatch) -> None:
+    """ "Annulla" gives the recorder the state the game went back to, so that what the undone
+    command had recorded can be taken out (a game that is not recorded has nothing to take out)."""
+    from fastapi.testclient import TestClient
+
+    from dope_engine.adapters.http import app as app_module
+
+    rewound: list[tuple[str, int]] = []
+    monkeypatch.setattr(app_module.db, "record_game_started", lambda state, **details: None)
+    monkeypatch.setattr(app_module.db, "record_events", lambda state, events: None)
+    monkeypatch.setattr(app_module.db, "record_game_finished", lambda state: None)
+    monkeypatch.setattr(
+        app_module.db,
+        "record_rewind",
+        lambda state: rewound.append((str(state.game_id), state.revision)),
+    )
+    client = TestClient(app_module.app)
+
+    def undo_one_move(ruleset: str) -> tuple[str, int]:
+        created = client.post(
+            "/api/v1/games",
+            json={
+                "human_seat": 0,
+                "seed": 21,
+                "nickname": "Tester",
+                "ruleset": ruleset,
+                "bot_policy": "heuristic",
+            },
+        )
+        assert created.status_code == 200, created.text
+        game_id = created.json()["game_id"]
+        params = {"player_id": "player_0"}
+        assert client.post(f"/api/v1/games/{game_id}/advance", params=params).status_code == 200
+        view = client.get(f"/api/v1/games/{game_id}/view", params=params).json()
+        decision = view["pending_decision"]
+        answered = client.post(
+            f"/api/v1/games/{game_id}/decisions/answer",
+            json={
+                "player_id": "player_0",
+                "decision_id": decision["decision_id"],
+                "selected_option_ids": [decision["options"][0]["option_id"]],
+            },
+        )
+        assert answered.json()["ok"] is True, answered.text
+        assert client.post(f"/api/v1/games/{game_id}/undo", params=params).status_code == 200
+        return game_id, view["revision"]
+
+    recorded_id, revision_before = undo_one_move("easy_price")
+    undo_one_move("simple")  # not recorded: its events were never sent, nothing to take out
+
+    assert rewound == [(recorded_id, revision_before)]
+
+
+def test_a_database_that_fails_while_taking_out_an_undo_costs_the_game_nothing() -> None:
+    from dope_engine.adapters.persistence import db
+
+    class BrokenPool:
+        def connection(self):
+            raise RuntimeError("the database is gone")
+
+    class Player:
+        player_id = "player_0"
+        seat_index = 0
+
+    class Status:
+        value = "in_progress"
+
+    class State:
+        game_id = "g"
+        revision = 7
+        players = (Player(),)
+        status = Status()
+
+    recorder = db.TelemetryDb(BrokenPool())
+
+    recorder.record_rewind(State())  # type: ignore[arg-type]  # must not raise
+
+
 # ------------------------------------------------------------ the real recorder (Postgres)
 
 needs_postgres = pytest.mark.skipif(
@@ -301,10 +380,13 @@ def _rows(recorder, sql: str, *params):
         return conn.execute(sql, params).fetchall()
 
 
-def _record_whole_game(game_data, recorder, *, seed: int, human_name: str | None, mode: str):
+def _record_whole_game(
+    game_data, recorder, *, seed: int, human_name: str | None, mode: str, steps: list | None = None
+):
     """Plays a game on the Easy Price rules, one command at a time, recording it the way the
     solo and multiplayer call sites do. With a human name the first seat is a human (answered by a
-    bot policy of the test), otherwise four bots. Returns (state, the Job events, every event)."""
+    bot policy of the test), otherwise four bots. Returns (state, the Job events, every event).
+    Given a list, `steps` receives (state before, state after, events) of every step played."""
     from dope_engine.application.game_service import GameService
     from dope_engine.bots.policies import BOT_POLICY_BY_NAME
     from dope_engine.bots.random_legal import RandomLegalBot
@@ -335,6 +417,8 @@ def _record_whole_game(game_data, recorder, *, seed: int, human_name: str | None
             break
         out = service.advance(state)
         if out.state is not state:
+            if steps is not None:
+                steps.append((state, out.state, tuple(out.events)))
             state = out.state
             all_events.extend(out.events)
             recorder.record_events(state, out.events)
@@ -348,6 +432,8 @@ def _record_whole_game(game_data, recorder, *, seed: int, human_name: str | None
         decision = view.pending_decision
         selection = RandomLegalBot().select_option_ids(view, decision)
         outcome = service.answer_sequence(state, player_id, [list(selection)])
+        if steps is not None:
+            steps.append((state, outcome.state, tuple(outcome.events)))
         state = outcome.state
         all_events.extend(outcome.events)
         recorder.record_events(state, outcome.events)
@@ -483,3 +569,182 @@ def test_without_its_own_tables_the_games_are_still_recorded_as_before(
     with recorder._pool.connection() as conn:
         conn.execute("UPDATE games SET started_at = now()")
     assert [e["nickname"] for e in recorder.fetch_leaderboard()] == ["Marco"]
+
+
+# ------------------------------------------------------- "Annulla" (rewinding the recorded game)
+
+
+def _count(recorder, sql: str, *params) -> int:
+    return _rows(recorder, sql, *params)[0][0]
+
+
+@needs_postgres
+def test_undoing_takes_the_later_events_and_job_rows_out_and_playing_again_records_them_once(
+    easy_price_data, recorder
+) -> None:
+    steps: list = []
+    state, _jobs, all_events = _record_whole_game(
+        easy_price_data, recorder, seed=3, human_name="Marco", mode="solo", steps=steps
+    )
+    game_id = str(state.game_id)
+    seat_of = {p.player_id: p.seat_index for p in state.players}
+    target = next(s for s in steps if any(isinstance(e, JobCompleted) for e in s[2]))
+    before, after, events = target
+
+    recorder.record_rewind(before)
+
+    kept = [e for e in all_events if e.revision <= before.revision]
+    assert _count(recorder, "SELECT COUNT(*) FROM game_events WHERE game_id = %s", game_id) == len(
+        kept
+    )
+    assert (
+        _count(
+            recorder,
+            "SELECT COUNT(*) FROM game_events WHERE game_id = %s "
+            "AND (payload->>'revision')::int > %s",
+            game_id,
+            before.revision,
+        )
+        == 0
+    )
+    rows = _rows(
+        recorder,
+        "SELECT seat, job_id, ordinal FROM game_job_completions WHERE game_id = %s ORDER BY id",
+        game_id,
+    )
+    expected = [(seat_of[e.player_id], str(e.job_id)) for e in kept if isinstance(e, JobCompleted)]
+    assert [(r[0], r[1]) for r in rows] == expected
+    per_seat: dict[int, list[int]] = {}
+    for seat, _job, ordinal in rows:
+        per_seat.setdefault(seat, []).append(ordinal)
+    assert all(o == list(range(1, len(o) + 1)) for o in per_seat.values())
+
+    # The same step played again: recorded once (no event id seen twice at the same revision:
+    # the id alone is not enough, two events of the first steps share one), the Jobs back in
+    # their row.
+    recorder.record_events(after, events)
+    assert (
+        _count(
+            recorder,
+            "SELECT COUNT(*) - COUNT(DISTINCT "
+            "(payload->>'event_id') || '/' || (payload->>'revision')) "
+            "FROM game_events WHERE game_id = %s",
+            game_id,
+        )
+        == 0
+    )
+    replayed = [e for e in events if isinstance(e, JobCompleted)]
+    for e in replayed:
+        assert (
+            _count(
+                recorder,
+                "SELECT COUNT(*) FROM game_job_completions "
+                "WHERE game_id = %s AND seat = %s AND job_id = %s",
+                game_id,
+                seat_of[e.player_id],
+                str(e.job_id),
+            )
+            == 1
+        )
+
+
+@needs_postgres
+def test_undoing_a_claimed_reward_empties_its_column_but_keeps_the_completed_job(
+    easy_price_data, recorder
+) -> None:
+    state, _jobs, all_events = _record_whole_game(
+        easy_price_data, recorder, seed=3, human_name="Marco", mode="solo"
+    )
+    game_id = str(state.game_id)
+    seat_of = {p.player_id: p.seat_index for p in state.players}
+    completed_at = {
+        (e.player_id, e.job_id): e.revision for e in all_events if isinstance(e, JobCompleted)
+    }
+    # A reward claimed in a later command than its Job (the rewind only reads the revision, so
+    # the game as it was right before the claim is the final state with that revision).
+    claimed = next(
+        e
+        for e in all_events
+        if isinstance(e, JobBonusClaimed) and e.revision > completed_at[(e.player_id, e.job_id)]
+    )
+    before_the_claim = copy.copy(state)
+    before_the_claim.revision = claimed.revision - 1
+
+    recorder.record_rewind(before_the_claim)
+
+    (row,) = _rows(
+        recorder,
+        "SELECT bonus_column_index, bonus_type, bonus_contact_id, bonus_skill_id, "
+        "bonus_claimed_at FROM game_job_completions "
+        "WHERE game_id = %s AND seat = %s AND job_id = %s",
+        game_id,
+        seat_of[claimed.player_id],
+        str(claimed.job_id),
+    )
+    assert row == (None, None, None, None, None)
+
+
+@needs_postgres
+def test_undoing_the_move_that_ended_the_game_reopens_it_until_it_ends_again(
+    easy_price_data, recorder
+) -> None:
+    steps: list = []
+    state, _jobs, _events = _record_whole_game(
+        easy_price_data, recorder, seed=3, human_name="Marco", mode="solo", steps=steps
+    )
+    game_id = str(state.game_id)
+    before, after, _ = steps[-1]
+    assert after.status.value == "finished" and before.status.value != "finished"
+
+    recorder.record_rewind(before)
+
+    (game,) = _rows(
+        recorder,
+        "SELECT status, ended_at, winner_seat, total_turns FROM games WHERE id = %s",
+        game_id,
+    )
+    assert game == (before.status.value, None, None, None)
+    assert (
+        _count(
+            recorder,
+            "SELECT COUNT(*) FROM game_players WHERE game_id = %s "
+            "AND (total_points IS NOT NULL OR final_money IS NOT NULL OR winner IS NOT NULL)",
+            game_id,
+        )
+        == 0
+    )
+
+    recorder.record_game_finished(after)
+    assert _rows(recorder, "SELECT status FROM games WHERE id = %s", game_id) == [("finished",)]
+    assert (
+        _count(
+            recorder,
+            "SELECT COUNT(*) FROM game_players WHERE game_id = %s AND total_points IS NOT NULL",
+            game_id,
+        )
+        == 4
+    )
+
+
+@needs_postgres
+def test_rewinding_to_the_present_changes_nothing(easy_price_data, recorder) -> None:
+    state, _jobs, all_events = _record_whole_game(
+        easy_price_data, recorder, seed=3, human_name="Marco", mode="solo"
+    )
+    game_id = str(state.game_id)
+    jobs_before = _rows(
+        recorder, "SELECT * FROM game_job_completions WHERE game_id = %s ORDER BY id", game_id
+    )
+
+    recorder.record_rewind(state)
+
+    assert _count(recorder, "SELECT COUNT(*) FROM game_events WHERE game_id = %s", game_id) == len(
+        all_events
+    )
+    assert (
+        _rows(
+            recorder, "SELECT * FROM game_job_completions WHERE game_id = %s ORDER BY id", game_id
+        )
+        == jobs_before
+    )
+    assert _rows(recorder, "SELECT status FROM games WHERE id = %s", game_id) == [("finished",)]
