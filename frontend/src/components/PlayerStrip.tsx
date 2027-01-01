@@ -3,6 +3,7 @@ import { Fragment } from 'react';
 import {
   DOPE_BOARD_ICON,
   GRIT_ICON,
+  JOB_BOARD_ASSET,
   jobAssetFor,
   OFFICER_ASSET,
   playerColorForId,
@@ -294,14 +295,15 @@ export function PlayerStrip({
                 </div>
               ) : (
                 <>
-                  {/* The player's three Jobs side by side... */}
+                  {/* The player's three Jobs side by side (colourless: frame and lettering only, so the
+                      board's own colour shows through)... */}
                   <div className="player-card__jobs">
                     {[1, 2, 3].map((tier) => {
                       const jobId = view.job_progress_by_player[p.player_id]?.displayed_job_id_by_tier[tier];
                       return jobId ? (
                         <img
                           key={tier}
-                          src={jobAssetFor(view.ruleset_id)[jobId]}
+                          src={JOB_BOARD_ASSET[jobId]}
                           alt={jobId}
                           title={jobId}
                           className="job-active-strip__card"

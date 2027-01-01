@@ -528,6 +528,25 @@ export function jobAssetFor(ruleset: 'standard' | 'simple' | 'easy_price' | unde
   return ruleset === 'simple' ? JOB_ASSET_SIMPLE : JOB_ASSET;
 }
 
+// The same cards without the Contact colours — only the white frame and lettering, on a transparent
+// background — for the player boards, so the board's own colour shows through (designer's request,
+// 2027-01-01). Generated from job/NN.png by tools/make_job_board_cards.py into job/board/ (a
+// subfolder, so the JOB_MODULES glob above never picks them up); a card with no board file keeps
+// its full version.
+const JOB_BOARD_MODULES = import.meta.glob('./job/board/*.png', {
+  eager: true,
+  import: 'default',
+}) as Record<string, string>;
+
+export const JOB_BOARD_ASSET: Record<string, string> = Object.fromEntries(
+  Object.keys(JOB_MODULES)
+    .sort()
+    .map((path, i) => [
+      JOB_IDS_IN_FILE_ORDER[i],
+      JOB_BOARD_MODULES[path.replace('./job/', './job/board/')] ?? JOB_MODULES[path],
+    ]),
+);
+
 // One short (<=2s) sound effect per Dope type, played whenever it's
 // bought or sold (designer's request, 2026-08-16) — file names must
 // match DopeType values exactly: rana.mp3, camaleonte.mp3, polpo.mp3,
