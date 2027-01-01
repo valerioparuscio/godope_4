@@ -137,7 +137,7 @@
   min-height: 0;
   min-width: 0;
   margin-block: 1px;
-  padding: 5px 8px;
+  padding: 5px 8px 8px;
   overflow-y: auto;
 }
 
@@ -306,7 +306,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: minmax(0, auto);
   gap: 4px;
-  margin-top: 4px;
+  margin-top: 6px;
 }
 
 .app__sidebar .player-card__jobs .job-active-strip__card {
@@ -330,7 +330,7 @@
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 2px;
-  margin-top: 2px;
+  margin-top: 4px;
 }
 
 .app__sidebar .player-card__resources .player-card__stat-item {
