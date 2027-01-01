@@ -1,7 +1,7 @@
 import { t } from '../i18n';
 import { Fragment } from 'react';
 import {
-  DOPE_ASSET,
+  DOPE_BOARD_ICON,
   GRIT_ICON,
   jobAssetFor,
   OFFICER_ASSET,
@@ -100,15 +100,15 @@ function corruptOfficerFromBaseBadges(
 
 // Only the Dope types this game has (the simplified mode has no polpo).
 const DOPE_STAT_ITEMS = (view: GameViewResponse, p: GameViewResponse['players'][number]) => [
-  { key: 'rana', icon: DOPE_ASSET.rana, alt: t('dope.rana'), count: p.dope_counts.rana ?? 0 },
+  { key: 'rana', icon: DOPE_BOARD_ICON.rana, alt: t('dope.rana'), count: p.dope_counts.rana ?? 0 },
   {
     key: 'camaleonte',
-    icon: DOPE_ASSET.camaleonte,
+    icon: DOPE_BOARD_ICON.camaleonte,
     alt: t('dope.camaleonte'),
     count: p.dope_counts.camaleonte ?? 0,
   },
-  { key: 'polpo', icon: DOPE_ASSET.polpo, alt: t('dope.polpo'), count: p.dope_counts.polpo ?? 0 },
-  { key: 'gufo', icon: DOPE_ASSET.gufo, alt: t('dope.gufo'), count: p.dope_counts.gufo ?? 0 },
+  { key: 'polpo', icon: DOPE_BOARD_ICON.polpo, alt: t('dope.polpo'), count: p.dope_counts.polpo ?? 0 },
+  { key: 'gufo', icon: DOPE_BOARD_ICON.gufo, alt: t('dope.gufo'), count: p.dope_counts.gufo ?? 0 },
 ].filter((item) => item.key in view.supply_remaining_by_dope_type);
 
 function officerChipStatItems(view: GameViewResponse, p: GameViewResponse['players'][number]) {
@@ -139,7 +139,7 @@ function StatItem({
       className={'player-card__stat-item' + (item.detached ? ' player-card__stat-item--detached' : '')}
       data-resource-key={item.key}
     >
-      <img src={item.icon} alt={item.alt} className="inline-icon" />
+      <img src={item.icon} alt={item.alt} className={'inline-icon' + (item.key in DOPE_BOARD_ICON ? ' inline-icon--dope' : '')} />
       <span>{item.count}</span>
     </div>
   );

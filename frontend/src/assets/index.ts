@@ -21,6 +21,10 @@ import chipCamaleonte from './dope/CHIP_RET.png';
 import chipGufo from './dope/CHIP_GUF.png';
 import chipPolpo from './dope/CHIP_POL.png';
 import chipRana from './dope/CHIP_RAN.png';
+import iconCamaleonte from './dope/cama_white.png';
+import iconGufo from './dope/gufo_white.png';
+import iconPolpo from './dope/polpo_white.png';
+import iconRana from './dope/rana_white.png';
 
 import pawnRed from './pawns/red.png';
 import pawnBlu from './pawns/blu.png';
@@ -96,6 +100,16 @@ export const DOPE_ASSET: Record<string, string> = {
   gufo: chipGufo,
   polpo: chipPolpo,
   rana: chipRana,
+};
+
+// The Dope icons of the player boards (game designer, 2026-12-31): white silhouettes on a transparent
+// background, in place of the round chips above, which every other place (board, Jail, log, decision
+// panel, tutorial) keeps using.
+export const DOPE_BOARD_ICON: Record<string, string> = {
+  camaleonte: iconCamaleonte,
+  gufo: iconGufo,
+  polpo: iconPolpo,
+  rana: iconRana,
 };
 
 // The market-price track's own physical token, one per Dope type — moved

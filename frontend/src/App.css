@@ -540,6 +540,12 @@
   text-shadow: none;
 }
 
+/* The Dope icons are white silhouettes: on the yellow gang's board they turn dark grey, almost black
+   (game designer, 2026-12-31), as white would barely show on that yellow. */
+.player-card--yellow .inline-icon--dope {
+  filter: brightness(0.12);
+}
+
 /* Number of this player's pawns still in the Covo: a small square just before
    the three Grit tokens, in the card's name row. */
 .player-card__name-side {
