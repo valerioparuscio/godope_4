@@ -248,6 +248,10 @@
      the width they freed goes to Carte, Skill, Marketing and Poker. */
   --top-button-width: clamp(100px, 7.6cqw, 150px);
   --end-turn-button-height: 146px;
+  /* The bar sits under the board, at the bottom of the screen: the drawers that float above the game
+     (Carte, Skill, Log) and the gear menu open upwards from it, clear of it. Each layout below sets the
+     strip's height, which is that clearance. */
+  --action-bar-height: 162px;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   gap: 8px;
@@ -1024,6 +1028,7 @@
     --top-button-width: 92px;
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-rows: 64px 162px;
+    --action-bar-height: 234px;
     gap: 8px;
   }
 
@@ -1088,6 +1093,7 @@
 @container play (max-width: 1000px) {
   .top-strip {
     grid-template-rows: 64px 162px 64px;
+    --action-bar-height: 306px;
   }
 
   .top-strip__optional-actions {
@@ -1125,6 +1131,7 @@
   .top-strip {
     --top-button-width: calc((100cqw - 54px) / 5);
     grid-template-rows: 64px 290px 64px;
+    --action-bar-height: 434px;
   }
 
   .top-strip__primary-buttons {
@@ -1308,6 +1315,12 @@
     aspect-ratio: 8070 / 4200;
   }
 
+  /* Stacked: the bar sits under the map but no longer at the bottom of the screen (the player boards
+     follow it), so the drawers need no clearance under it. */
+  .top-strip {
+    --action-bar-height: 0px;
+  }
+
   .app__sidebar {
     flex: 0 0 auto;
     min-width: 0;
@@ -1344,10 +1357,12 @@
   box-sizing: border-box;
   left: max(8px, env(safe-area-inset-left));
   right: max(8px, env(safe-area-inset-right));
-  bottom: max(8px, env(safe-area-inset-bottom));
+  /* Above the action bar (which is at the bottom of the screen), not over it. */
+  bottom: calc(max(8px, env(safe-area-inset-bottom)) + var(--action-bar-height, 0px) + 12px);
   width: fit-content;
   max-width: calc(100vw - 16px);
-  max-height: 60dvh;
+  /* Never taller than the room above the bar: on a short screen the panel scrolls instead of leaving it. */
+  max-height: min(60dvh, calc(100dvh - var(--action-bar-height, 0px) - 32px));
   margin-inline: auto;
   overflow: auto;
 }
@@ -1462,7 +1477,8 @@
   opacity: 0.45;
 }
 
-/* Gear menu: one button in the old group's place, the other three drop below it. */
+/* Gear menu: one button in the old group's place, the other three open above it (the bar is at the
+   bottom of the screen). */
 .top-strip__buttons--menu {
   position: relative;
   --toolbar-size: clamp(56px, 4.2cqw, 76px);
@@ -1472,9 +1488,11 @@
 .top-strip__menu {
   --toolbar-size: clamp(76px, 6cqw, 96px);
   position: absolute;
-  top: calc(100% + 8px);
+  bottom: calc(100% + 8px);
   right: 0;
   z-index: 40;
+  max-height: calc(100dvh - var(--action-bar-height, 0px) - 40px);
+  overflow-y: auto;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -1607,6 +1625,7 @@
   --end-turn-button-height: 84px;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   grid-template-rows: 108px;
+  --action-bar-height: 108px;
   gap: 6px;
 }
 

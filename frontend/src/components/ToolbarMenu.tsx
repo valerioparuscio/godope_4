@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ToolbarButtonContent } from './ToolbarButtonContent';
 
 /** The secondary toolbar buttons (Log, Regolamento, Musica, Home) folded behind a
- *  single gear button: clicking it shows them in a panel below. The children
+ *  single gear button: clicking it shows them in a panel above it (the bar is at the bottom of the screen). The children
  *  stay mounted while the panel is closed (only hidden), so an open Log drawer
  *  or a toggle's own state isn't lost; clicking outside or pressing Escape
  *  closes the panel. */

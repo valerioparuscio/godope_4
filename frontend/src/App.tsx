@@ -870,6 +870,26 @@ function App() {
       </aside>
 
       <div className={`app__play-area human-theme--${playerColorForId(activeGame.humanPlayerId)}`}>
+        <div className="app__main">
+          <div className="app__board-wrapper">
+            <BoardView
+              dopeTransfers={dopeTransfers}
+              officerEntries={officerEntries}
+              officerPurchases={officerPurchases}
+              highlights={boardHighlights}
+              view={view}
+              decision={view.status === 'finished' ? null : view.pending_decision}
+              selected={selected}
+              onToggle={toggleSelected}
+              onSubmit={handleAnswer}
+              stagedManeuverAction={stagedManeuverAction}
+              stagedCorruptOfficerId={stagedCorruptOfficerId}
+              activeBrawlHoodId={view.active_brawl_hood_id}
+              activeBrawlParticipantIds={view.active_brawl_participant_ids}
+              activeBrawlResolved={view.active_brawl_resolved}
+            />
+          </div>
+        </div>
         <div className="top-strip">
           <div className="top-strip__primary-buttons" aria-label={t('app.cardsAndSkills')}>
             <HandDrawer
@@ -977,27 +997,6 @@ function App() {
               <ToolbarButtonContent icon="home" label={t('app.home')} />
             </button>
           </ToolbarMenu>
-        </div>
-
-        <div className="app__main">
-          <div className="app__board-wrapper">
-            <BoardView
-              dopeTransfers={dopeTransfers}
-              officerEntries={officerEntries}
-              officerPurchases={officerPurchases}
-              highlights={boardHighlights}
-              view={view}
-              decision={view.status === 'finished' ? null : view.pending_decision}
-              selected={selected}
-              onToggle={toggleSelected}
-              onSubmit={handleAnswer}
-              stagedManeuverAction={stagedManeuverAction}
-              stagedCorruptOfficerId={stagedCorruptOfficerId}
-              activeBrawlHoodId={view.active_brawl_hood_id}
-              activeBrawlParticipantIds={view.active_brawl_participant_ids}
-              activeBrawlResolved={view.active_brawl_resolved}
-            />
-          </div>
         </div>
 
         <ResourceFlights dopeTransfers={dopeTransfers} officerPurchases={officerPurchases} />

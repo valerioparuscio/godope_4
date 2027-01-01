@@ -221,6 +221,19 @@ export function TutorialGame({ onClose }: TutorialGameProps) {
         </>}
       </aside>
       <div className="app__play-area human-theme--red">
+        <div className="app__main">
+          <div className="app__board-wrapper">
+            {view && <BoardView view={view} decision={liveDecision} selected={selected}
+              onToggle={toggleSelected} onSubmit={handleAnswer}
+              stagedManeuverAction={stagedManeuverAction}
+              activeBrawlHoodId={view.active_brawl_hood_id}
+              activeBrawlParticipantIds={view.active_brawl_participant_ids}
+              activeBrawlResolved={view.active_brawl_resolved}
+              overlay={<TutorialMarkers markers={activeMarkers.filter((a) => !a.area || a.area === 'board')} />} />}
+            {ready && finished && scenario.sheet && sheetOpen &&
+              <TutorialSheet sheet={scenario.sheet} onClose={() => setSheetOpen(false)} />}
+          </div>
+        </div>
         <div className="top-strip">
           <div className="top-strip__primary-buttons" aria-label={t('app.cardsAndSkills')}>
             {view && <>
@@ -257,19 +270,6 @@ export function TutorialGame({ onClose }: TutorialGameProps) {
           </nav>
           <div className="top-strip__buttons">
             <button className="hand-drawer__toggle top-strip__button--secondary" onClick={onClose}>{t('tutorial.exit')}</button>
-          </div>
-        </div>
-        <div className="app__main">
-          <div className="app__board-wrapper">
-            {view && <BoardView view={view} decision={liveDecision} selected={selected}
-              onToggle={toggleSelected} onSubmit={handleAnswer}
-              stagedManeuverAction={stagedManeuverAction}
-              activeBrawlHoodId={view.active_brawl_hood_id}
-              activeBrawlParticipantIds={view.active_brawl_participant_ids}
-              activeBrawlResolved={view.active_brawl_resolved}
-              overlay={<TutorialMarkers markers={activeMarkers.filter((a) => !a.area || a.area === 'board')} />} />}
-            {ready && finished && scenario.sheet && sheetOpen &&
-              <TutorialSheet sheet={scenario.sheet} onClose={() => setSheetOpen(false)} />}
           </div>
         </div>
       </div>
