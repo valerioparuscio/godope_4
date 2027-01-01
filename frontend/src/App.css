@@ -621,32 +621,11 @@
   margin-top: 6px;
 }
 
-/* Each resource pair shares a row with its Job, including empty Job slots. */
+/* The simplified mode's human board only (3 Dope): its Jobs and resources share a grid. The other boards use
+   .player-card__jobs / .player-card__resources (responsive.css). */
 .player-card__inventory {
   display: grid;
   gap: 6px;
-}
-
-.player-card__inventory-row {
-  display: grid;
-  grid-template-columns: 40% repeat(2, minmax(0, 1fr));
-  align-items: center;
-  column-gap: 6px;
-  min-height: 64px;
-}
-
-.player-card__inventory-row .job-active-strip__card {
-  width: 100%;
-  min-width: 0;
-}
-
-.player-card__inventory-row .inline-icon {
-  width: 45px;
-  height: 45px;
-}
-
-.player-card__inventory-row .player-card__stat-item--detached {
-  margin-left: 0;
 }
 
 .player-card__stat-item {

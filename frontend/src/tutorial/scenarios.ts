@@ -34,7 +34,7 @@ export interface TutorialScenario {
   decisionInstructions?: Record<string, string>;
 }
 const arrow = (point: Point, label: string): TutorialMarker => ({ ...point, label });
-const covo: TutorialMarker = { area: 'sidebar', xPct: 55, yPct: 49, label: 'Il tuo Covo', target: '[data-player-id="player_0"] .player-card__inventory' };
+const covo: TutorialMarker = { area: 'sidebar', xPct: 55, yPct: 49, label: 'Il tuo Covo', target: '[data-player-id="player_0"] .player-card__resources' };
 const retata: TutorialMarker = { area: 'sidebar', xPct: 45, yPct: 15, label: 'Retata', target: '.raid-banner__intro' };
 // Link markers sit a little above the Link slot so the box doesn't cover the pawn.
 const LINK_MARKER_RISE = 4;

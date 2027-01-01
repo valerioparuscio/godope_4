@@ -8,8 +8,8 @@
   flex-basis: clamp(220px, 16vw, 280px);
   min-width: 220px;
   display: grid;
-  /* 25% raid, 10% breathing room, 65% players. PlayerStrip supplies 15:8:8:8
-     tracks in turn order (25% human, 40% shared by bots). Card margins
+  /* 25% raid, 10% breathing room, 65% players. PlayerStrip supplies 13:9:9:9
+     tracks in turn order (about 21% human, 44% shared by bots). Card margins
      live inside those allocations rather than increasing total height. */
   grid-template-rows: 25% 10% minmax(0, 65%);
   gap: 0;
@@ -179,28 +179,6 @@
   gap: 3px;
 }
 
-.app__sidebar .player-card__inventory-row {
-  min-height: 0;
-  container-type: size;
-}
-
-.app__sidebar .player-card__inventory-row .player-card__stat-item {
-  min-height: 0;
-}
-
-.app__sidebar .player-card__inventory-row .job-active-strip__card {
-  height: 100%;
-  max-height: 100%;
-  object-fit: contain;
-}
-
-.app__sidebar .player-card__inventory-row .inline-icon {
-  width: clamp(20px, calc(100cqh - 30px), 48px);
-  height: clamp(20px, calc(100cqh - 30px), 48px);
-  max-width: 100%;
-  object-fit: contain;
-}
-
 .app__sidebar .player-card__stat-item {
   font-size: 1.5rem;
   line-height: 1.1;
@@ -235,6 +213,61 @@
 }
 
 .player-card__stats .inline-icon {
+  max-width: 100%;
+  object-fit: contain;
+}
+
+/* Player board, under the name row: the human's three Jobs side by side (bots show none), then one row of
+   six icons (the 4 Dope, Cops, poker Chip) with the count under each (game designer, 2026-12-31). The two
+   rows share the height the name row leaves, so on a short board they shrink instead of overflowing. */
+.app__sidebar .player-card__jobs {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.app__sidebar .player-card__jobs .job-active-strip__card {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+  /* The picture is letterboxed inside its cell: a drop-shadow follows the card, a box-shadow the cell. */
+  box-shadow: none;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 45%));
+}
+
+.app__sidebar .player-card__resources {
+  flex: 1 1 0;
+  min-height: 0;
+  container-type: size;
+  /* The count's size follows the row (it is read by the children, whose container is this row). */
+  --count-size: clamp(15px, 38cqh, 19px);
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: center;
+  gap: 2px;
+  margin-top: 6px;
+}
+
+.app__sidebar .player-card__resources .player-card__stat-item {
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  font-size: var(--count-size);
+  line-height: 1;
+}
+
+/* A little smaller than before, so six of them fit a row; they scale with the row's height. */
+.app__sidebar .player-card__resources .inline-icon {
+  width: clamp(16px, calc(100cqh - var(--count-size) - 7px), 32px);
+  height: clamp(16px, calc(100cqh - var(--count-size) - 7px), 32px);
   max-width: 100%;
   object-fit: contain;
 }
@@ -1338,16 +1371,6 @@
     grid-template-rows: minmax(0, 1fr);
   }
 
-  .app__sidebar .player-card__inventory-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .app__sidebar .player-card__inventory-row .job-active-strip__card {
-    grid-column: 1 / -1;
-    width: min(100%, 100px);
-    max-height: 65px;
-    justify-self: center;
-  }
 }
 
 /* Floating content is bounded by the viewport, independent of the sidebar. */
@@ -1745,26 +1768,6 @@
 .phone-zoom .app__sidebar .player-card__inventory {
   min-height: 0;
   gap: 2px;
-}
-
-/* One fixed-height row per Job: the card is as tall as its row (it used to keep its own height, 17px more,
-   and ran over the next row), the two numbers beside it are smaller. */
-.phone-zoom .app__sidebar .player-card__inventory-row {
-  grid-template-columns: 30% repeat(2, minmax(0, 1fr));
-  grid-template-rows: minmax(0, 1fr);
-  column-gap: 4px;
-}
-
-.phone-zoom .app__sidebar .player-card__inventory-row .job-active-strip__card {
-  width: auto;
-  max-width: 100%;
-  height: 100%;
-  justify-self: center;
-}
-
-.phone-zoom .app__sidebar .player-card__inventory-row .inline-icon {
-  width: clamp(18px, calc(100cqh - 20px), 34px);
-  height: clamp(18px, calc(100cqh - 20px), 34px);
 }
 
 .phone-zoom .app__sidebar .player-card__stats .inline-icon {

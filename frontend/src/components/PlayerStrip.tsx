@@ -160,7 +160,7 @@ export function PlayerStrip({
   return (
     <div className="player-strip" style={onlyPlayerId ? undefined : {
       gridTemplateRows: players.map((p) =>
-        p.player_id === view.viewing_player_id ? 'minmax(0, 15fr)' : 'minmax(0, 8fr)',
+        p.player_id === view.viewing_player_id ? 'minmax(0, 13fr)' : 'minmax(0, 9fr)',
       ).join(' '),
     }}>
       {players.map((p) => {
@@ -277,48 +277,43 @@ export function PlayerStrip({
                     <StatItem item={cops} />
                   </div>
                 </div>
-              ) : isBig ? (
-                <div className="player-card__inventory">
-                  {[1, 2, 3].map((tier, index) => {
-                    const jobId = view.job_progress_by_player[p.player_id]?.displayed_job_id_by_tier[tier];
-                    const dopeItems = DOPE_STAT_ITEMS(view, p);
-                    const [cops, chip] = officerChipStatItems(view, p);
-                    const items = index < 2
-                      ? dopeItems.slice(index * 2, index * 2 + 2)
-                      : [chip, cops];
-                    return (
-                      <div className="player-card__inventory-row" key={tier}>
-                        {jobId ? (
+              ) : view.ruleset_id === 'simple' ? (
+                // Simplified mode, the other boards: the 3 Dope on the first row, Chip and Cops on the
+                // second, each straddling two Dope (see the CSS).
+                <div className="player-card__stats player-card__stats--simple">
+                  {[...dopeItems, chip, cops].map((item) => (
+                    <StatItem key={item.key} item={item} />
+                  ))}
+                </div>
+              ) : (
+                <>
+                  {/* The human's three Jobs side by side (bots show no Jobs)... */}
+                  {isBig && (
+                    <div className="player-card__jobs">
+                      {[1, 2, 3].map((tier) => {
+                        const jobId = view.job_progress_by_player[p.player_id]?.displayed_job_id_by_tier[tier];
+                        return jobId ? (
                           <img
+                            key={tier}
                             src={jobAssetFor(view.ruleset_id)[jobId]}
                             alt={jobId}
                             title={jobId}
                             className="job-active-strip__card"
                           />
                         ) : (
-                          <div className="job-active-strip__card job-active-strip__card--empty" />
-                        )}
-                        {items.map((item) => <StatItem key={item.key} item={item} />)}
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div
-                  className={
-                    'player-card__stats' + (view.ruleset_id === 'simple' ? ' player-card__stats--simple' : '')
-                  }
-                >
-                  {/* Simplified mode: the 3 Dope on the first row, Chip and Cops on
-                      the second, each straddling two Dope (see the CSS). */}
-                  {/* Two rows: the first three Dope, then the rest, chip and cops. */}
-                  {(view.ruleset_id === 'simple'
-                    ? [...dopeItems, chip, cops]
-                    : [...dopeItems.slice(0, 2), chip, ...dopeItems.slice(2), cops]
-                  ).map((item) => (
-                    <StatItem key={item.key} item={item} />
-                  ))}
-                </div>
+                          <div key={tier} className="job-active-strip__card job-active-strip__card--empty" />
+                        );
+                      })}
+                    </div>
+                  )}
+                  {/* ...and, on every board, one row of six icons (the 4 Dope, Cops, poker Chip),
+                      each with its own count below it. */}
+                  <div className="player-card__resources">
+                    {[...dopeItems, cops, chip].map((item) => (
+                      <StatItem key={item.key} item={item} />
+                    ))}
+                  </div>
+                </>
               )}
             </div>
           </div>
