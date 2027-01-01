@@ -9,8 +9,7 @@
   min-width: 220px;
   display: grid;
   /* 25% raid, 1% breathing room, 74% players (it was 10% / 65% until every board got its three Jobs).
-     PlayerStrip supplies 8:6:6:6 tracks in turn order (about 31% human, 69% shared by bots). Card margins
-     live inside those allocations rather than increasing total height. */
+     The four boards are as tall as their content, spread over the players' 74% (see .player-strip). */
   grid-template-rows: 25% 1% minmax(0, 74%);
   gap: 0;
   overflow: visible;
@@ -119,20 +118,26 @@
   font-weight: 400;
 }
 
+/* Each board is as tall as its content and the boards are spread apart by the space left over, instead of
+   being stretched to fill the column. When the column is too short every board shrinks in proportion to
+   its height (a flex column, not grid tracks: those would take all the missing height from one board). */
 .app__sidebar > .player-strip {
   grid-row: 3;
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
   min-height: 0;
   margin: 0;
   gap: 0;
 }
 
 .app__sidebar .player-card {
+  flex: 0 1 auto;
   box-sizing: border-box;
   min-height: 0;
   min-width: 0;
   margin-block: 1px;
-  padding: 6px 8px;
+  padding: 5px 8px;
   overflow-y: auto;
 }
 
@@ -163,30 +168,59 @@
   gap: 3px;
 }
 
-/* The human's own board only: a second bar under the name, with the words (game designer, 2026-12-31) —
-   "Criminals:" the pawns still in the Covo, "Grinta:" the three Grit tokens — on two lines, their values
-   lined up in a column. Like the name bar, so the two read as the header of the board that is yours. */
+/* The bots' bar: the count square as small as the Grit circles, so the bar is no taller than needed. */
+.app__sidebar .player-card__name-side .player-card__covo-count {
+  width: 25px;
+  height: 25px;
+  font-size: 1rem;
+}
+
+/* The human's own board: one dark box with the gang's name (bigger), "Criminals:" (the pawns still in the
+   Covo) and "Grinta:" (the three Grit tokens) on two lines, their values lined up in a column, with room
+   between the lines so the Grit circles do not touch the count above (game designer, 2026-12-31). */
+.app__sidebar .player-card__name-row--human {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  padding: 5px 10px 8px;
+}
+
+.app__sidebar .player-card__name-row--human .player-card__name {
+  font-size: clamp(19px, 9.8cqw, 25px);
+  line-height: 1.1;
+}
+
 .app__sidebar .player-card__status-row {
-  flex: 0 0 auto;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   justify-items: start;
   column-gap: 8px;
-  row-gap: 2px;
-  margin: 3px -4px 0;
-  padding: 2px 6px;
-  border: 1px solid var(--player-card-rim);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--player-card-shade) 85%, #000);
-  color: #fff;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 35%);
+  row-gap: 8px;
   /* Sized by the board's width, so the words, the count and the three tokens always fit one line. */
-  --status-size: clamp(15px, 8.2cqw, 22px);
-  font-size: clamp(11.5px, 6.8cqw, 16px);
+  --status-size: clamp(17px, 8.8cqw, 24px);
+  font-size: clamp(12px, 7cqw, 16px);
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
+}
+
+/* A short screen (a laptop, a phone held sideways): the same box, tighter, so the Jobs and icons below keep
+   their room. */
+@media (max-height: 800px) {
+  .app__sidebar .player-card__name-row--human {
+    gap: 3px;
+    padding: 4px 10px 5px;
+  }
+
+  .app__sidebar .player-card__name-row--human .player-card__name {
+    font-size: clamp(17px, 8.6cqw, 21px);
+  }
+
+  .app__sidebar .player-card__status-row {
+    row-gap: 4px;
+    --status-size: clamp(16px, 8cqw, 20px);
+  }
 }
 
 .app__sidebar .player-card__status-row .player-card__covo-count {
@@ -205,8 +239,8 @@
 }
 
 .app__sidebar .player-card__grit-token {
-  width: 28px;
-  height: 28px;
+  width: 25px;
+  height: 25px;
   flex-shrink: 0;
   border: none;
   background: transparent;
@@ -261,15 +295,16 @@
   object-fit: contain;
 }
 
-/* Player board, under the name row: the human's three Jobs side by side (bots show none), then one row of
-   six icons (the 4 Dope, Cops, poker Chip) with the count under each (game designer, 2026-12-31). The two
-   rows share the height the name row leaves, so on a short board they shrink instead of overflowing. */
+/* Player board, under the name: the player's three Jobs side by side, then one row of six icons (the 4
+   Dope, Cops, poker Chip) with the count under each (game designer, 2026-12-31). Both rows are as tall as
+   their content; only if the column is too short do they shrink (cards and icons scale down) instead of
+   overflowing. */
 .app__sidebar .player-card__jobs {
-  flex: 1.2 1 0;
+  flex: 0 1 auto;
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-rows: minmax(0, auto);
   gap: 4px;
   margin-top: 4px;
 }
@@ -287,32 +322,40 @@
 }
 
 .app__sidebar .player-card__resources {
-  flex: 1 1 0;
+  flex: 0 1 auto;
   min-height: 0;
-  container-type: size;
-  /* The count's size follows the row (it is read by the children, whose container is this row). */
-  --count-size: clamp(14px, 34cqh, 17px);
+  /* Sizes follow the board's width (the body is the container): icon and count. */
+  --icon-size: clamp(16px, 10.4cqw, 28px);
+  --count-size: clamp(13px, 7.2cqw, 16px);
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  align-items: center;
   gap: 2px;
-  margin-top: 3px;
+  margin-top: 2px;
 }
 
 .app__sidebar .player-card__resources .player-card__stat-item {
   min-width: 0;
+  min-height: 0;
   flex-direction: column;
   justify-content: center;
-  gap: 0;
+  gap: 1px;
   font-size: var(--count-size);
   line-height: 1;
 }
 
-/* A little smaller than before, so six of them fit a row; they scale with the row's height. */
+.app__sidebar .player-card__resources .player-card__stat-item > span {
+  flex: 0 0 auto;
+}
+
+/* A little smaller than before, so six of them fit a row; the icon is --icon-size tall and only gives up
+   height if the row is squeezed. */
 .app__sidebar .player-card__resources .inline-icon {
-  width: clamp(16px, calc(100cqh - var(--count-size) - 7px), 32px);
-  height: clamp(16px, calc(100cqh - var(--count-size) - 7px), 32px);
+  flex: 0 1 var(--icon-size);
+  min-height: 0;
+  width: auto;
+  height: auto;
   max-width: 100%;
+  aspect-ratio: 1;
   object-fit: contain;
 }
 
@@ -1403,10 +1446,6 @@
     min-width: 0;
     overflow: visible;
     height: max(720px, calc(100dvh - 16px));
-  }
-
-  .app__sidebar > .player-strip {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .app__sidebar .player-card__inventory {

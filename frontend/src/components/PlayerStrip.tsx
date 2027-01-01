@@ -158,11 +158,7 @@ export function PlayerStrip({
     ? playersInTurnOrder(view).filter((p) => p.player_id === onlyPlayerId)
     : playersInTurnOrder(view);
   return (
-    <div className="player-strip" style={onlyPlayerId ? undefined : {
-      gridTemplateRows: players.map((p) =>
-        p.player_id === view.viewing_player_id ? 'minmax(0, 8fr)' : 'minmax(0, 6fr)',
-      ).join(' '),
-    }}>
+    <div className="player-strip">
       {players.map((p) => {
         // The human's board has a labelled row (Criminals / Grinta) under the name; every board has its three
         // Jobs and its row of six resources.
@@ -205,20 +201,21 @@ export function PlayerStrip({
             data-player-id={p.player_id}
           >
             <div className="player-card__body">
-              <div className="player-card__name-row">
+              <div className={'player-card__name-row' + (isBig ? ' player-card__name-row--human' : '')}>
                 <div className="player-card__name">
                   {playerNameForId(view, p.player_id)}
                 </div>
-                {!isBig && <div className="player-card__name-side">{covoCount}{gritTokens}</div>}
+                {isBig ? (
+                  <div className="player-card__status-row">
+                    <span className="player-card__status-label">{t('player.criminalsLabel')}</span>
+                    {covoCount}
+                    <span className="player-card__status-label">{t('player.gritLabel')}</span>
+                    {gritTokens}
+                  </div>
+                ) : (
+                  <div className="player-card__name-side">{covoCount}{gritTokens}</div>
+                )}
               </div>
-              {isBig && (
-                <div className="player-card__status-row">
-                  <span className="player-card__status-label">{t('player.criminalsLabel')}</span>
-                  {covoCount}
-                  <span className="player-card__status-label">{t('player.gritLabel')}</span>
-                  {gritTokens}
-                </div>
-              )}
               {corruptOfficerFromBaseBadges(view, decision, p.player_id).length > 0 && (
                 <div className="player-card__corrupt-officer">
                   {corruptOfficerFromBaseBadges(view, decision, p.player_id).map(
