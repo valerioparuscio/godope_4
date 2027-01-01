@@ -9,7 +9,7 @@
   min-width: 220px;
   display: grid;
   /* 25% raid, 1% breathing room, 74% players (it was 10% / 65% until every board got its three Jobs).
-     PlayerStrip supplies 7:6:6:6 tracks in turn order (about 27% human, 47% shared by bots). Card margins
+     PlayerStrip supplies 8:6:6:6 tracks in turn order (about 31% human, 69% shared by bots). Card margins
      live inside those allocations rather than increasing total height. */
   grid-template-rows: 25% 1% minmax(0, 74%);
   gap: 0;
@@ -164,13 +164,16 @@
 }
 
 /* The human's own board only: a second bar under the name, with the words (game designer, 2026-12-31) —
-   "Criminals:" the pawns still in the Covo, "Grinta:" the three Grit tokens. Like the name bar, so the two
-   read as the header of the board that is yours. */
+   "Criminals:" the pawns still in the Covo, "Grinta:" the three Grit tokens — on two lines, their values
+   lined up in a column. Like the name bar, so the two read as the header of the board that is yours. */
 .app__sidebar .player-card__status-row {
   flex: 0 0 auto;
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 4px;
+  justify-items: start;
+  column-gap: 8px;
+  row-gap: 2px;
   margin: 3px -4px 0;
   padding: 2px 6px;
   border: 1px solid var(--player-card-rim);
@@ -184,10 +187,6 @@
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
-}
-
-.app__sidebar .player-card__status-label--grit {
-  margin-left: auto;
 }
 
 .app__sidebar .player-card__status-row .player-card__covo-count {

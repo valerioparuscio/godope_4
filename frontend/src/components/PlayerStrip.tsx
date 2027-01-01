@@ -160,7 +160,7 @@ export function PlayerStrip({
   return (
     <div className="player-strip" style={onlyPlayerId ? undefined : {
       gridTemplateRows: players.map((p) =>
-        p.player_id === view.viewing_player_id ? 'minmax(0, 7fr)' : 'minmax(0, 6fr)',
+        p.player_id === view.viewing_player_id ? 'minmax(0, 8fr)' : 'minmax(0, 6fr)',
       ).join(' '),
     }}>
       {players.map((p) => {
@@ -215,7 +215,7 @@ export function PlayerStrip({
                 <div className="player-card__status-row">
                   <span className="player-card__status-label">{t('player.criminalsLabel')}</span>
                   {covoCount}
-                  <span className="player-card__status-label player-card__status-label--grit">{t('player.gritLabel')}</span>
+                  <span className="player-card__status-label">{t('player.gritLabel')}</span>
                   {gritTokens}
                 </div>
               )}
