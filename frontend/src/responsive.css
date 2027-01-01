@@ -8,10 +8,10 @@
   flex-basis: clamp(220px, 16vw, 280px);
   min-width: 220px;
   display: grid;
-  /* 25% raid, 10% breathing room, 65% players. PlayerStrip supplies 13:9:9:9
-     tracks in turn order (about 21% human, 44% shared by bots). Card margins
+  /* 25% raid, 1% breathing room, 74% players (it was 10% / 65% until every board got its three Jobs).
+     PlayerStrip supplies 7:6:6:6 tracks in turn order (about 27% human, 47% shared by bots). Card margins
      live inside those allocations rather than increasing total height. */
-  grid-template-rows: 25% 10% minmax(0, 65%);
+  grid-template-rows: 25% 1% minmax(0, 74%);
   gap: 0;
   overflow: visible;
 }
@@ -131,8 +131,8 @@
   box-sizing: border-box;
   min-height: 0;
   min-width: 0;
-  margin-block: 2px;
-  padding: 8px;
+  margin-block: 1px;
+  padding: 6px 8px;
   overflow-y: auto;
 }
 
@@ -140,15 +140,18 @@
   height: 100%;
   display: flex;
   flex-direction: column;
+  /* The labelled row of the human's board scales with the board's width (cqw below). */
+  container-type: inline-size;
 }
 
 .app__sidebar .player-card__name-row {
   flex: 0 0 auto;
   flex-wrap: nowrap;
   gap: 4px;
-  font-size: 1.2rem;
+  font-size: 1.1rem;
   margin-inline: -4px;
-  padding: 4px 6px;
+  margin-bottom: 0;
+  padding: 3px 6px;
   border: 1px solid var(--player-card-rim);
   border-radius: 8px;
   background: color-mix(in srgb, var(--player-card-shade) 85%, #000);
@@ -158,6 +161,48 @@
 
 .app__sidebar .player-card__grit {
   gap: 3px;
+}
+
+/* The human's own board only: a second bar under the name, with the words (game designer, 2026-12-31) —
+   "Criminals:" the pawns still in the Covo, "Grinta:" the three Grit tokens. Like the name bar, so the two
+   read as the header of the board that is yours. */
+.app__sidebar .player-card__status-row {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 3px -4px 0;
+  padding: 2px 6px;
+  border: 1px solid var(--player-card-rim);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--player-card-shade) 85%, #000);
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 35%);
+  /* Sized by the board's width, so the words, the count and the three tokens always fit one line. */
+  --status-size: clamp(15px, 8.2cqw, 22px);
+  font-size: clamp(11.5px, 6.8cqw, 16px);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.app__sidebar .player-card__status-label--grit {
+  margin-left: auto;
+}
+
+.app__sidebar .player-card__status-row .player-card__covo-count {
+  width: var(--status-size);
+  height: var(--status-size);
+  font-size: clamp(10.5px, 5.6cqw, 15px);
+}
+
+.app__sidebar .player-card__status-row .player-card__grit {
+  gap: 2px;
+}
+
+.app__sidebar .player-card__status-row .player-card__grit-token {
+  width: var(--status-size);
+  height: var(--status-size);
 }
 
 .app__sidebar .player-card__grit-token {
@@ -221,13 +266,13 @@
    six icons (the 4 Dope, Cops, poker Chip) with the count under each (game designer, 2026-12-31). The two
    rows share the height the name row leaves, so on a short board they shrink instead of overflowing. */
 .app__sidebar .player-card__jobs {
-  flex: 1 1 0;
+  flex: 1.2 1 0;
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: minmax(0, 1fr);
   gap: 4px;
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
 .app__sidebar .player-card__jobs .job-active-strip__card {
@@ -247,12 +292,12 @@
   min-height: 0;
   container-type: size;
   /* The count's size follows the row (it is read by the children, whose container is this row). */
-  --count-size: clamp(15px, 38cqh, 19px);
+  --count-size: clamp(14px, 34cqh, 17px);
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: center;
   gap: 2px;
-  margin-top: 6px;
+  margin-top: 3px;
 }
 
 .app__sidebar .player-card__resources .player-card__stat-item {

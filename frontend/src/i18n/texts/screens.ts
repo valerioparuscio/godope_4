@@ -4,6 +4,9 @@ import { defineTexts } from '../define';
 export const screenTexts = defineTexts({
   'player.pawnsInBase': { it: 'Pedine nel Covo', en: 'Pawns in Base' },
   'player.pawnsInBaseCount': { it: '{n} pedine nel Covo', en: '{n} pawns in Base' },
+  // The labelled row under the human's name (their pawns in the Covo, their Grit tokens).
+  'player.criminalsLabel': { it: 'Criminals:', en: 'Criminals:' },
+  'player.gritLabel': { it: 'Grinta:', en: 'Grit:' },
   'player.bribeFromBase': { it: 'Corrompi questo agente dal Covo', en: 'Bribe this officer from their Base' },
 
   'hand.empty': { it: 'Nessuna carta.', en: 'No cards.' },

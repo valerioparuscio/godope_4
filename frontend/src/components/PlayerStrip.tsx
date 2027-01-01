@@ -160,14 +160,39 @@ export function PlayerStrip({
   return (
     <div className="player-strip" style={onlyPlayerId ? undefined : {
       gridTemplateRows: players.map((p) =>
-        p.player_id === view.viewing_player_id ? 'minmax(0, 13fr)' : 'minmax(0, 9fr)',
+        p.player_id === view.viewing_player_id ? 'minmax(0, 7fr)' : 'minmax(0, 6fr)',
       ).join(' '),
     }}>
       {players.map((p) => {
-        // The human has three Job/resource rows; bots show resources only.
+        // The human's board has a labelled row (Criminals / Grinta) under the name; every board has its three
+        // Jobs and its row of six resources.
         const isBig = p.player_id === view.viewing_player_id;
         const dopeItems = DOPE_STAT_ITEMS(view, p);
         const [cops, chip] = officerChipStatItems(view, p);
+        const covoCount = (
+          <div
+            className="player-card__covo-count"
+            title={t('player.pawnsInBase')}
+            aria-label={t('player.pawnsInBaseCount', { n: pawnsInBaseCount(view, p.player_id) })}
+          >
+            {pawnsInBaseCount(view, p.player_id)}
+          </div>
+        );
+        const gritTokens = (
+          <div className="player-card__grit">
+            {[1, 2, 3].map((value) => (
+              <span
+                key={value}
+                className={
+                  'player-card__grit-token' +
+                  (p.available_grit_values.includes(value) ? '' : ' player-card__grit-token--used')
+                }
+              >
+                <img src={GRIT_ICON[value]} alt={t('chooser.gritN', { n: value })} className="grit-icon" />
+              </span>
+            ))}
+          </div>
+        );
         return (
           <div
             key={p.player_id}
@@ -184,31 +209,16 @@ export function PlayerStrip({
                 <div className="player-card__name">
                   {playerNameForId(view, p.player_id)}
                 </div>
-                <div className="player-card__name-side">
-                <div
-                  className="player-card__covo-count"
-                  title={t('player.pawnsInBase')}
-                  aria-label={t('player.pawnsInBaseCount', { n: pawnsInBaseCount(view, p.player_id) })}
-                >
-                  {pawnsInBaseCount(view, p.player_id)}
-                </div>
-                <div className="player-card__grit">
-                  {[1, 2, 3].map((value) => (
-                    <span
-                      key={value}
-                      className={
-                        'player-card__grit-token' +
-                        (p.available_grit_values.includes(value)
-                          ? ''
-                          : ' player-card__grit-token--used')
-                      }
-                    >
-                      <img src={GRIT_ICON[value]} alt={t('chooser.gritN', { n: value })} className="grit-icon" />
-                    </span>
-                  ))}
-                </div>
-                </div>
+                {!isBig && <div className="player-card__name-side">{covoCount}{gritTokens}</div>}
               </div>
+              {isBig && (
+                <div className="player-card__status-row">
+                  <span className="player-card__status-label">{t('player.criminalsLabel')}</span>
+                  {covoCount}
+                  <span className="player-card__status-label player-card__status-label--grit">{t('player.gritLabel')}</span>
+                  {gritTokens}
+                </div>
+              )}
               {corruptOfficerFromBaseBadges(view, decision, p.player_id).length > 0 && (
                 <div className="player-card__corrupt-officer">
                   {corruptOfficerFromBaseBadges(view, decision, p.player_id).map(
@@ -287,27 +297,25 @@ export function PlayerStrip({
                 </div>
               ) : (
                 <>
-                  {/* The human's three Jobs side by side (bots show no Jobs)... */}
-                  {isBig && (
-                    <div className="player-card__jobs">
-                      {[1, 2, 3].map((tier) => {
-                        const jobId = view.job_progress_by_player[p.player_id]?.displayed_job_id_by_tier[tier];
-                        return jobId ? (
-                          <img
-                            key={tier}
-                            src={jobAssetFor(view.ruleset_id)[jobId]}
-                            alt={jobId}
-                            title={jobId}
-                            className="job-active-strip__card"
-                          />
-                        ) : (
-                          <div key={tier} className="job-active-strip__card job-active-strip__card--empty" />
-                        );
-                      })}
-                    </div>
-                  )}
-                  {/* ...and, on every board, one row of six icons (the 4 Dope, Cops, poker Chip),
-                      each with its own count below it. */}
+                  {/* The player's three Jobs side by side... */}
+                  <div className="player-card__jobs">
+                    {[1, 2, 3].map((tier) => {
+                      const jobId = view.job_progress_by_player[p.player_id]?.displayed_job_id_by_tier[tier];
+                      return jobId ? (
+                        <img
+                          key={tier}
+                          src={jobAssetFor(view.ruleset_id)[jobId]}
+                          alt={jobId}
+                          title={jobId}
+                          className="job-active-strip__card"
+                        />
+                      ) : (
+                        <div key={tier} className="job-active-strip__card job-active-strip__card--empty" />
+                      );
+                    })}
+                  </div>
+                  {/* ...and one row of six icons (the 4 Dope, Cops, poker Chip), each with its own count
+                      below it. */}
                   <div className="player-card__resources">
                     {[...dopeItems, cops, chip].map((item) => (
                       <StatItem key={item.key} item={item} />
